@@ -67,8 +67,8 @@ public partial class ABMGS_TestMain
 
         
         // Player1 sends ready packet
-        byte[] setRedayParameters01 = BuildTGameReqActionSetReady(player1Id, true);
-        byte[] reqPlayerActionToPlayRoom01 = BuildReqPlayerActionToPlayRoom(roomId, Command.Ready, setRedayParameters01);
+        byte[] setReadyParameters01 = BuildTGameReqActionSetReady(player1Id, true);
+        byte[] reqPlayerActionToPlayRoom01 = BuildReqPlayerActionToPlayRoom(roomId, Command.Ready, setReadyParameters01);
 
         (result, packetWrapper) = await SendAndReceive(player01, reqPlayerActionToPlayRoom01);
         Assert.NotEqual(0, result.Count);
@@ -99,8 +99,8 @@ public partial class ABMGS_TestMain
         
         
         // player02 sends ready packet as well.
-        byte[] setRedayParameters02 = BuildTGameReqActionSetReady(player2Id, true);
-        byte[] reqPlayerActionToPlayRoom02 = BuildReqPlayerActionToPlayRoom(roomId, Command.Ready, setRedayParameters02);
+        byte[] setReadyParameters02 = BuildTGameReqActionSetReady(player2Id, true);
+        byte[] reqPlayerActionToPlayRoom02 = BuildReqPlayerActionToPlayRoom(roomId, Command.Ready, setReadyParameters02);
         (result, packetWrapper) = await SendAndReceive(player02, reqPlayerActionToPlayRoom02);
         Assert.NotEqual(0, result.Count);
         Assert.Equal(SystemPacket.OnPlayRoomStateUpdate, packetWrapper.SystemPacketType);
