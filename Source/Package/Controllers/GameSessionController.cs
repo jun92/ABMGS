@@ -53,7 +53,7 @@ public class GameSessionController : ControllerBase
         
         if(
             !Guid.TryParse(userIdClaim, out Guid playerId) || 
-            !Enum.TryParse(typeof(SupportedPlatformType), userIdpClaim, out var providerFrom))
+            !Enum.TryParse(typeof(SupportedPlatformType), userIdpClaim, ignoreCase: true, out var providerFrom))
         {
             HttpContext.Response.StatusCode = StatusCodes.Status400BadRequest;
             return;
