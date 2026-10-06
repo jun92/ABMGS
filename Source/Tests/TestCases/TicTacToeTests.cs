@@ -114,7 +114,7 @@ public partial class ABMGS_TestMain
         Assert.True(playRoomState.PlayerReadyState.TryGetValue(player2Id, out isPlayerReady));
         Assert.True(isPlayerReady);
 
-        // await PutMarkerOnBoardTest(player01, player1Id, 0, 0, playRoomState);
+        await PutMarkerOnBoardTest(player01, player1Id, 0, 0, playRoomState);
         // await PutMarkerOnBoardTest(player02, player2Id, 1, 1, playRoomState);
 
         await CloseAuthoredWebSocket(player01);
@@ -139,11 +139,17 @@ public partial class ABMGS_TestMain
         byte[] reqPlayerActionToPlayRoom = BuildTGameReqActionPutMarker(playerId, x, y);
         (WebSocketReceiveResult result, PacketWrapper packetWrapper) = await SendAndReceive(playerConn, reqPlayerActionToPlayRoom);
         Assert.NotEqual(0, result.Count);
+
+        Assert.Equal(SystemPacket.ResPlayerActionToPlayRoom, packetWrapper.SystemPacketType);
+        ResPlayerActionToPlayRoom resPlayerActionToPlayRoom = packetWrapper.SystemPacketAsResPlayerActionToPlayRoom();
+        Assert.Equal(PacketErrorCodes.Success, resPlayerActionToPlayRoom.Result);
+
+        (result, packetWrapper) = await ReceiveAsync(playerConn);
+        Assert.NotEqual(0, result.Count);
         Assert.Equal(SystemPacket.OnPlayRoomStateUpdate, packetWrapper.SystemPacketType);
         OnPlayRoomStateUpdate onPlayRoomStateUpdate = packetWrapper.SystemPacketAsOnPlayRoomStateUpdate();
         
         tttGamePlayRoomState.Deserialize(onPlayRoomStateUpdate.GetUpdatedRoomStateArray());
         Assert.Equal(tttGamePlayRoomState.BoardState[x, y].PlayerId, playerId);
     }
-    
 }
