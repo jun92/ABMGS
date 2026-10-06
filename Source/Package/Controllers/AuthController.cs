@@ -52,7 +52,7 @@ public class AuthController : ControllerBase
     {
         Guid syncnetPlatformId = Guid.Empty;
 
-        if (Enum.TryParse(platformType, out SupportedPlatformType supportedPlatformType))
+        if (Enum.TryParse(platformType, ignoreCase: true,  out SupportedPlatformType supportedPlatformType))
         {
             switch (supportedPlatformType)
             {
