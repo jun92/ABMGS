@@ -101,7 +101,6 @@ public partial class ABMGS_TestMain
         Assert.True(playRoomState.PlayerReadyState.TryGetValue(player1Id, out  isPlayerReady));
         Assert.True(isPlayerReady);
         
-        
         // player02 sends ready packet as well.
         byte[] setReadyParameters02 = BuildTGameReqActionSetReady(player2Id, true);
         byte[] reqPlayerActionToPlayRoom02 = BuildReqPlayerActionToPlayRoom(roomId, Command.Ready, setReadyParameters02);
@@ -117,7 +116,19 @@ public partial class ABMGS_TestMain
         Assert.NotEqual(0, result.Count);
         Assert.Equal(SystemPacket.OnPlayerActionToPlayRoomResult, packetWrapper.SystemPacketType);
         //Assert.Equal(PacketErrorCodes.Success, packetWrapper.SystemPacketAsOnPlayerActionToPlayRoomResult().ActionParameterResult);
-
+        
+        Assert.True(playRoomState.PlayerReadyState.TryGetValue(player1Id, out isPlayerReady));
+        Assert.True(isPlayerReady);
+        
+        Assert.True(playRoomState.PlayerReadyState.TryGetValue(player2Id, out isPlayerReady));
+        Assert.True(isPlayerReady);
+        
+        // Player1 should get the room state updates created by player2
+        (result, packetWrapper) = await ReceiveAsync(player01);
+        Assert.NotEqual(0, result.Count);
+        Assert.Equal(SystemPacket.OnPlayRoomStateUpdate, packetWrapper.SystemPacketType);
+        onPlayRoomStateUpdate01 = packetWrapper.SystemPacketAsOnPlayRoomStateUpdate();
+        playRoomState.Deserialize(onPlayRoomStateUpdate01.GetUpdatedRoomStateArray());
         
         Assert.True(playRoomState.PlayerReadyState.TryGetValue(player1Id, out isPlayerReady));
         Assert.True(isPlayerReady);
