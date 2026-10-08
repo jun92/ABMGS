@@ -181,6 +181,7 @@ public class TttGamePlayRoomState : ITttGamePlayRoomState
     public byte[] Serialize()
     {
         FlatBufferBuilder builder = new FlatBufferBuilder(4096);
+        builder.ForceDefaults = true;
         
         List<Offset<ReadyState>>  readyStates = new List<Offset<ReadyState>>();
         foreach (var readyState in _playerReadyState)
