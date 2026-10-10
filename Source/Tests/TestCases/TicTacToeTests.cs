@@ -81,7 +81,6 @@ public partial class ABMGS_TestMain
         Assert.NotEqual(0, result.Count);
         Assert.Equal(SystemPacket.ResPlayerActionToPlayRoom, packetWrapper.SystemPacketType);
         Assert.Equal(PacketErrorCodes.Success, packetWrapper.SystemPacketAsResPlayerActionToPlayRoom().Result);
-
         TttGamePlayRoomState playRoomState = new TttGamePlayRoomState();
         playRoomState.Deserialize(serailizedPlayRoomState);
         
@@ -122,6 +121,10 @@ public partial class ABMGS_TestMain
         
         Assert.True(playRoomState.PlayerReadyState.TryGetValue(player2Id, out isPlayerReady));
         Assert.True(isPlayerReady);
+
+        (result, packetWrapper) = await ReceiveAsync(player02);
+        Assert.NotEqual(0, result.Count);
+        Assert.Equal(SystemPacket.ResPlayerActionToPlayRoom, packetWrapper.SystemPacketType);
         
         // Player1 should get the room state updates created by player2
         (result, packetWrapper) = await ReceiveAsync(player01);
@@ -136,9 +139,12 @@ public partial class ABMGS_TestMain
         Assert.True(playRoomState.PlayerReadyState.TryGetValue(player2Id, out isPlayerReady));
         Assert.True(isPlayerReady);
 
-        await PutMarkerOnBoardTest(roomId, player01, player1Id, 0, 0, playRoomState);
-        // await PutMarkerOnBoardTest(player02, player2Id, 1, 1, playRoomState);
-
+        await PutMarkerOnBoardTest(roomId, player01, player1Id, player02, player2Id, 0, 0, playRoomState);
+        await PutMarkerOnBoardTest(roomId, player02, player2Id, player02, player2Id, 1, 0, playRoomState);
+        // await PutMarkerOnBoardTest(roomId, player01, player1Id, player02, player2Id, 1, 1, playRoomState);
+        // await PutMarkerOnBoardTest(roomId, player02, player2Id, player01, player1Id, 2, 0, playRoomState);
+        // await PutMarkerOnBoardTest(roomId, player01, player1Id, player02, player2Id, 2, 2, playRoomState);
+        
         await CloseAuthoredWebSocket(player01);
         await CloseAuthoredWebSocket(player02);
         await CloseAuthoredWebSocket(playerCannotJoin);
@@ -156,24 +162,36 @@ public partial class ABMGS_TestMain
         return playerId;
     }
 
-    private async Task PutMarkerOnBoardTest(Guid roomId, ClientWebSocket playerConn, Guid playerId, int x, int y, TttGamePlayRoomState tttGamePlayRoomState)
+    private async Task PutMarkerOnBoardTest(
+        Guid roomId, 
+        ClientWebSocket playerWhoPuts, 
+        Guid playerWhoPutsId, 
+        ClientWebSocket playerOpponent,
+        Guid playerOpponentId,
+        int x, int y, TttGamePlayRoomState tttGamePlayRoomState)
     {
-        byte[] reqActionPutMarker = BuildTGameReqActionPutMarker(playerId, x, y);
+        byte[] reqActionPutMarker = BuildTGameReqActionPutMarker(playerWhoPutsId, x, y);
         
         byte[] reqPlayerActionToPlayRoom = BuildReqPlayerActionToPlayRoom(roomId, Command.PutMarker, reqActionPutMarker );
-        (WebSocketReceiveResult result, PacketWrapper packetWrapper) = await SendAndReceive(playerConn, reqPlayerActionToPlayRoom);
+        (WebSocketReceiveResult result, PacketWrapper packetWrapper) = await SendAndReceive(playerWhoPuts, reqPlayerActionToPlayRoom);
         Assert.NotEqual(0, result.Count);
         
         Assert.Equal(SystemPacket.OnPlayRoomStateUpdate, packetWrapper.SystemPacketType);
         OnPlayRoomStateUpdate onPlayRoomStateUpdate = packetWrapper.SystemPacketAsOnPlayRoomStateUpdate();
         tttGamePlayRoomState.Deserialize(onPlayRoomStateUpdate.GetUpdatedRoomStateArray());
-        Assert.Equal(tttGamePlayRoomState.BoardState[x, y].PlayerId, playerId);
+        Assert.Equal(tttGamePlayRoomState.BoardState[x, y].PlayerId, playerWhoPutsId);
         
-        (result, packetWrapper) = await ReceiveAsync(playerConn);
+        (result, packetWrapper) = await ReceiveAsync(playerWhoPuts);
         Assert.NotEqual(0, result.Count);
         Assert.Equal(SystemPacket.ResPlayerActionToPlayRoom, packetWrapper.SystemPacketType);
         ResPlayerActionToPlayRoom resPlayerActionToPlayRoom = packetWrapper.SystemPacketAsResPlayerActionToPlayRoom();
         Assert.Equal(PacketErrorCodes.Success, resPlayerActionToPlayRoom.Result);
-
+        
+        (result, packetWrapper) = await ReceiveAsync(playerOpponent);
+        Assert.NotEqual(0, result.Count);
+        Assert.Equal(SystemPacket.OnPlayRoomStateUpdate, packetWrapper.SystemPacketType);
+        onPlayRoomStateUpdate = packetWrapper.SystemPacketAsOnPlayRoomStateUpdate();
+        tttGamePlayRoomState.Deserialize(onPlayRoomStateUpdate.GetUpdatedRoomStateArray());
+        Assert.Equal(tttGamePlayRoomState.BoardState[x, y].PlayerId, playerWhoPutsId);
     }
 }
