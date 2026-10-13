@@ -154,6 +154,15 @@ public class PlayRoomActor : Grain, IPlayRoomActor
     {
         _players.Clear();
     }
+    
+    /// <summary>
+    /// 초기 시작시에만 PlayRoomCustomState를 sync하고
+    /// 이후의 변경점은 IPlayRoomSendBuffer에 담긴 custom 값들을 클라이언트에 전송해서 게임을 진행하도록한다. 
+    /// </summary>
+    /// <param name="playerId"></param>
+    /// <param name="actionType"></param>
+    /// <param name="actionParameter"></param>
+    /// <returns></returns>
 
     public async Task<PacketErrorCodes> ReqPlayerActionToPlayRoom(Guid playerId, string actionType, byte[] actionParameter)
     {

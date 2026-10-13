@@ -74,14 +74,14 @@ public class TttGamePlayRoomCustomBehavior(
         
         // if _tttGamePlayRoomState.WinnerPlayerId is Guid.Empty, it's draw, otherwise the winnner is him.
 
-        byte[] gameEndedPacket = TttGamePacketSerializer.SerializeNotifyGameEnded(_tttGamePlayRoomState.WinnerPlayerId);
-        sendBuffer.BroadcastToAll("gameend", gameEndedPacket);
+        // byte[] gameEndedPacket = TttGamePacketSerializer.SerializeNotifyGameEnded(_tttGamePlayRoomState.WinnerPlayerId);
+        // sendBuffer.BroadcastToAll("gameend", gameEndedPacket);
         
         // Update player data. wincount/losecount/playcount
-        if (_tttGamePlayRoomState.WinnerPlayerId != Guid.Empty)
-        {
-            
-        }
+        // if (_tttGamePlayRoomState.WinnerPlayerId != Guid.Empty)
+        // {
+        //     
+        // }
         
         
     }
