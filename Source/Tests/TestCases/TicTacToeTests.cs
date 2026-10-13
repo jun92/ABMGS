@@ -140,9 +140,9 @@ public partial class ABMGS_TestMain
         Assert.True(isPlayerReady);
 
         await PutMarkerOnBoardTest(roomId, player01, player1Id, player02, player2Id, 0, 0, playRoomState);
-        await PutMarkerOnBoardTest(roomId, player02, player2Id, player02, player2Id, 1, 0, playRoomState);
-        // await PutMarkerOnBoardTest(roomId, player01, player1Id, player02, player2Id, 1, 1, playRoomState);
-        // await PutMarkerOnBoardTest(roomId, player02, player2Id, player01, player1Id, 2, 0, playRoomState);
+        await PutMarkerOnBoardTest(roomId, player02, player2Id, player01, player1Id, 1, 0, playRoomState);
+        await PutMarkerOnBoardTest(roomId, player01, player1Id, player02, player2Id, 1, 1, playRoomState);
+        await PutMarkerOnBoardTest(roomId, player02, player2Id, player01, player1Id, 2, 0, playRoomState);
         // await PutMarkerOnBoardTest(roomId, player01, player1Id, player02, player2Id, 2, 2, playRoomState);
         
         await CloseAuthoredWebSocket(player01);
