@@ -98,10 +98,12 @@ public class TttGamePlayRoomCustomBehavior(
         TGameReqActionSetReady readyState = TttGamePacketSerializer.DeserializeGameReqActionSetReady(parameter);
         
         // Update play room custom states
-        int result = OnReqPlayerReady(new Guid(readyState.PlayerId), readyState.ReadyState);
-        if (result == 0)
+        // int result = OnReqPlayerReady(new Guid(readyState.PlayerId), readyState.ReadyState);
+        bool isAllReady = _tttGamePlayRoomState!.SetPlayerReady(new Guid(readyState.PlayerId), readyState.ReadyState);
+        
+        if(isAllReady)
         {
-            //let's assume 0 means all players are ready and good to start a new game.
+            //all players are ready and good to start a new game.
             // Use your serializer 
             byte[] dataToSend = TttGamePacketSerializer.SerializeNotifyGameStarted(_tttGamePlayRoomState!.GetPlayerIdInTurn());
 
@@ -109,18 +111,6 @@ public class TttGamePlayRoomCustomBehavior(
             sendBuffer.BroadcastFiltered(players, "gamestart", dataToSend);
         }
     }
-
-    private int OnReqPlayerReady(Guid playerId, bool readyState)
-    {
-        bool isAllReady = _tttGamePlayRoomState!.SetPlayerReady(playerId, readyState);
-        if (isAllReady)
-        {
-            // Start a new game.
-            return 0;
-        }
-        return -1;
-    }
-
 
     public Task OnTimer(float delta)
     {

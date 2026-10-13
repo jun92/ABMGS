@@ -43,4 +43,16 @@ public class TttGamePacketSerializer
         return builder.SizedByteArray();
     }
 
+    public static byte[] SerializeOnActionSetReady(Guid playerId, bool isReady)
+    {
+        FlatBufferBuilder builder = new(128);
+        StringOffset playerIdOffset = builder.CreateString(playerId.ToString());
+        TGameOnActionSetReady.StartTGameOnActionSetReady(builder);
+        TGameOnActionSetReady.AddPlayerId(builder, playerIdOffset);
+        TGameOnActionSetReady.AddReadyState(builder, isReady);
+        Offset<TGameOnActionSetReady> offset = TGameOnActionSetReady.EndTGameOnActionSetReady(builder);
+        builder.Finish(offset.Value);
+        return builder.SizedByteArray();
+    }
+
 }
