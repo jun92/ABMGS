@@ -48,6 +48,12 @@ table TGameResActionSetReady {
     error_code: int;
 }
 
+// For broadcasting.
+table TGameOnActionSetReady {
+    player_id: string;
+    ready_state: bool;
+}
+
 table TGameReqActionPutItem {
     player_id: string;
     x:int;
