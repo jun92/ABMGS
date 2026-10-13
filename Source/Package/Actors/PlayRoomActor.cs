@@ -170,8 +170,11 @@ public class PlayRoomActor : Grain, IPlayRoomActor
         if (_playRoomCustomEventHandler is null) return PacketErrorCodes.InterfaceNotImplemented;
         #endregion 
         
+        PlayerActionResult? updatedPlayerExtendData = null;
+        PlayRoomActionResult? updatedPlayRoomCustomState = null;
+        
         // Custom processing 
-        (PlayerActionResult? updatedPlayerExtendData, PlayRoomActionResult? updatedPlayRoomCustomState) = 
+        (updatedPlayerExtendData, updatedPlayRoomCustomState) = 
             await _playRoomCustomEventHandler.ReqPlayerActionToPlayRoom(playerId, actionType, actionParameter, _playRoomSendBuffer);
         
         
