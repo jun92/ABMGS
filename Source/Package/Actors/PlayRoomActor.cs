@@ -176,6 +176,21 @@ public class PlayRoomActor : Grain, IPlayRoomActor
         // Custom processing 
         (updatedPlayerExtendData, updatedPlayRoomCustomState) = 
             await _playRoomCustomEventHandler.ReqPlayerActionToPlayRoom(playerId, actionType, actionParameter, _playRoomSendBuffer);
+
+
+        while (_playRoomSendBuffer.GetCount() > 0)
+        {
+            SendEntity? sendEntity = _playRoomSendBuffer.PopSendQueue();
+            if (sendEntity is null) break;
+            foreach (PlayRoomMember member in _players)
+            {
+                if (sendEntity.FilterFunc(member))
+                {
+                    IPlayerActor p = GrainFactory.GetGrain<IPlayerActor>(member.PlayerId);
+                    await p.OnPlayerActionToPlayRoomResult(RoomId, sendEntity.PacketType, sendEntity.Data);
+                }
+            }
+        }
         
         
         if( updatedPlayRoomCustomState is not null)
@@ -194,29 +209,6 @@ public class PlayRoomActor : Grain, IPlayRoomActor
                 await p.OnUpdatePlayerExtendData(playerExtendData.Value);
             }
         }
-        
-        
-        while( _playRoomSendBuffer.GetBufferForAllPlayers() is var (resultType, parameters) &&  
-               (resultType != null && parameters != null))
-        {
-            _players.ForEach(p =>
-            {
-                IPlayerActor playActor = GrainFactory.GetGrain<IPlayerActor>(p.PlayerId);
-                playActor.OnPlayerActionToPlayRoomResult(RoomId, resultType, parameters);
-            });
-        }
-        
-        _players.ForEach(member =>
-        {
-            IPlayerActor playerActor = GrainFactory.GetGrain<IPlayerActor>(member.PlayerId);
-            
-            while (_playRoomSendBuffer.PopBuffer(member.PlayerId) is var (resultType, parameters) &&
-                   (resultType != null && parameters != null))
-            {
-                playerActor.OnPlayerActionToPlayRoomResult(RoomId, resultType, parameters);
-            }
-        });
-
         return PacketErrorCodes.Success;
     }
 
