@@ -1,64 +1,38 @@
 
+using OrleansCodeGen.Orleans;
+using SyncnetPlatform.Actors;
 using System;
 using System.Collections.Generic;
 using System.Linq;
 
 namespace SyncnetPlatform.Network.Buffers;
 
+public record SendEntity(string PacketType, byte[] Data,  Func<PlayRoomMember, bool> FilterFunc);
 
 public interface IPlayRoomSendBuffer
 {
-    List<Guid> GetPlayersHavePendingData();
-    void BroadcastToAll(string actionType, byte[] buffer);
-    void BroadcastFiltered(List<Guid> playerIds, string actionType, byte[] buffer);
-    
-    (string?, byte[]?) GetBufferForAllPlayers();
-    (string?, byte[]?) PopBuffer(Guid playerId);
+    void PushSendQueue(string packetType, byte[] data, Func<PlayRoomMember, bool> filterFunc);
+    SendEntity? PopSendQueue();
+    int GetCount();
 }
 
 public class PlayRoomSendBuffer : IPlayRoomSendBuffer
 {
-    private readonly Dictionary<Guid, Queue<(string, byte[])>> _sendBuffer = new();
-    private readonly Queue<(string, byte[])> _sendBufferToAll = new();
-
-    private void PushBuffer(Guid playerId, string actionType, byte[] buffer)
+    private readonly Queue<SendEntity> _sendQueue = new();
+    
+    public void PushSendQueue(string packetType, byte[] data, Func<PlayRoomMember, bool> filterFunc)
     {
-        if(!_sendBuffer.TryGetValue(playerId, out Queue<(string, byte[])>? queue))
-        {
-            _sendBuffer[playerId] = new Queue<(string, byte[])>();
-        }
-        _sendBuffer[playerId].Enqueue((actionType, buffer));
+        SendEntity sendEntity = new(packetType, data, filterFunc);
+        _sendQueue.Enqueue(sendEntity);
     }
 
-    public List<Guid> GetPlayersHavePendingData() =>
-        _sendBuffer
-            .Where(k => k.Value.Count != 0)
-            .Select(s => s.Key)
-            .ToList();
-
-    public (string?, byte[]?) PopBuffer(Guid playerId)
+    public SendEntity? PopSendQueue()
     {
-        if (!_sendBuffer.TryGetValue(playerId, out Queue<(string, byte[])>? queue) || queue.Count == 0)
-        {
-            return (null, null);
-        }
-        return queue.Dequeue();
+        return GetCount() == 0 ? null : _sendQueue.Dequeue();
     }
 
-    public (string?, byte[]?) GetBufferForAllPlayers()
+    public int GetCount()
     {
-        return _sendBufferToAll.Count == 0 ? (null, null) : _sendBufferToAll.Dequeue();
+        return _sendQueue.Count;
     }
-
-    public void BroadcastToAll(string actionType, byte[] parameters)
-    {
-        _sendBufferToAll.Enqueue((actionType, parameters));
-    }
-
-
-    public void BroadcastFiltered(List<Guid> playerIds, string actionType, byte[] parameters)
-    {
-        playerIds.ForEach(p => PushBuffer(p, actionType, parameters));
-    }
-
 }
