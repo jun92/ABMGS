@@ -96,10 +96,16 @@ public class TttGamePlayRoomCustomBehavior(
     {
         // Packet parsing.
         TGameReqActionSetReady readyState = TttGamePacketSerializer.DeserializeGameReqActionSetReady(parameter);
-        
+        Guid readyPlayerId = new Guid(readyState.PlayerId);
         // Update play room custom states
         // int result = OnReqPlayerReady(new Guid(readyState.PlayerId), readyState.ReadyState);
-        bool isAllReady = _tttGamePlayRoomState!.SetPlayerReady(new Guid(readyState.PlayerId), readyState.ReadyState);
+        bool isAllReady = _tttGamePlayRoomState!.SetPlayerReady(readyPlayerId, readyState.ReadyState);
+        
+        
+        byte[] dataToBroadcastToPlayRoom = TttGamePacketSerializer.SerializeOnActionSetReady(readyPlayerId, readyState.ReadyState);
+        
+        sendBuffer.BroadcastToAll("update-ready-state",dataToBroadcastToPlayRoom);
+
         
         if(isAllReady)
         {
@@ -110,6 +116,7 @@ public class TttGamePlayRoomCustomBehavior(
             List<Guid> players = _tttGamePlayRoomState.GetBroadcastTargets();
             sendBuffer.BroadcastFiltered(players, "gamestart", dataToSend);
         }
+        
     }
 
     public Task OnTimer(float delta)
