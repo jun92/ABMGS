@@ -48,11 +48,10 @@ public class TttGamePlayRoomCustomBehavior(
         {
             case Command.Ready:
                 HandleReqPlayerReady(actionParameter, playerId, sendBuffer);
-                // play room state has changed. not player state
-                return Task.FromResult<(PlayerActionResult?, PlayRoomActionResult?)>((null, new PlayRoomActionResult(_tttGamePlayRoomState!.Serialize())));
+                break;
             case Command.PutMarker:
                 HandleReqPutMarker(actionParameter, playerId, sendBuffer);
-                return Task.FromResult<(PlayerActionResult?, PlayRoomActionResult?)>((null, new PlayRoomActionResult(_tttGamePlayRoomState!.Serialize())));
+                break;
         }
         return Task.FromResult<(PlayerActionResult?, PlayRoomActionResult?)>((null, null));
     }
