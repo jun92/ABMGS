@@ -85,6 +85,8 @@ public class PlayRoomActor : Grain, IPlayRoomActor
         if( _playRoomCustomEventHandler is not null)
         {
             _playRoomState.PlayRoomCustomState = await _playRoomCustomEventHandler.OnPlayRoomInitializingAsync();
+            await _playRoomCustomEventHandler.AddPlayerToPlayRoom(owner.PlayerId, owner.PlayerExtendData ?? []);
+            
         }
         return (PacketErrorCodes.Success, SerializePlayRoomCustomState());
     }
