@@ -10,6 +10,7 @@ namespace Silo.Player;
 public struct Command
 {
     public const string Ready = "Ready";
+    public const string ReadyUpdated = "ReadyUpdated";
     public const string PutMarker = "Put";
 }
 public class TttGamePlayRoomCustomBehavior(
@@ -102,7 +103,7 @@ public class TttGamePlayRoomCustomBehavior(
         
         
         byte[] dataToBroadcastToPlayRoom = TttGamePacketSerializer.SerializeOnActionSetReady(readyPlayerId, readyState.ReadyState);
-        sendBuffer.PushSendQueue("update-ready-state",dataToBroadcastToPlayRoom, p => true);
+        sendBuffer.PushSendQueue(Command.ReadyUpdated,dataToBroadcastToPlayRoom, p => true);
 
         
         if(isAllReady)
