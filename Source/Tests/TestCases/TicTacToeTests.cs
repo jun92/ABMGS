@@ -67,6 +67,13 @@ public partial class ABMGS_TestMain
             (result, packetWrapper) = await ReceiveAsync(sender);
             Assert.NotEqual(0, result.Count);
             Assert.Equal(SystemPacket.OnPlayerActionToPlayRoomResult, packetWrapper.SystemPacketType);
+            OnPlayerActionToPlayRoomResult onPlayerActionToPlayRoomResult01 =  packetWrapper.SystemPacketAsOnPlayerActionToPlayRoomResult();
+            Assert.Equal(Command.GameStart,  onPlayerActionToPlayRoomResult01.ActionType);
+
+            TGameNotifyGameStarted gameNotifyGameStarted =
+                TttGamePacketSerializer.DeserializeNotifyGameStarted(onPlayerActionToPlayRoomResult01
+                    .GetActionParameterResultArray());
+            Assert.NotEqual(string.Empty, gameNotifyGameStarted.StartPlayerId);
         }
         
         // result of player-action-to-play-room itself.
@@ -92,6 +99,13 @@ public partial class ABMGS_TestMain
             (result, packetWrapper) = await ReceiveAsync(receiver);
             Assert.NotEqual(0, result.Count);
             Assert.Equal(SystemPacket.OnPlayerActionToPlayRoomResult, packetWrapper.SystemPacketType);
+            OnPlayerActionToPlayRoomResult onPlayerActionToPlayRoomResult03 =  packetWrapper.SystemPacketAsOnPlayerActionToPlayRoomResult();
+            Assert.Equal(Command.GameStart,  onPlayerActionToPlayRoomResult03.ActionType);
+
+            TGameNotifyGameStarted gameNotifyGameStarted =
+                TttGamePacketSerializer.DeserializeNotifyGameStarted(onPlayerActionToPlayRoomResult03
+                    .GetActionParameterResultArray());
+            Assert.NotEqual(string.Empty, gameNotifyGameStarted.StartPlayerId);
         }
     }
     
