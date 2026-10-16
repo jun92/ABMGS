@@ -11,6 +11,7 @@ public struct Command
 {
     public const string Ready = "Ready";
     public const string ReadyUpdated = "ReadyUpdated";
+    public const string GameStart = "GameStart";
     public const string PutMarker = "Put";
 }
 public class TttGamePlayRoomCustomBehavior(
@@ -113,7 +114,7 @@ public class TttGamePlayRoomCustomBehavior(
             byte[] dataToSend = TttGamePacketSerializer.SerializeNotifyGameStarted(_tttGamePlayRoomState!.GetPlayerIdInTurn());
 
             List<Guid> players = _tttGamePlayRoomState.GetBroadcastTargets();
-            sendBuffer.PushSendQueue("gamestart", dataToSend, p => players.Contains(p.PlayerId));
+            sendBuffer.PushSendQueue(Command.GameStart, dataToSend, p => players.Contains(p.PlayerId));
         }
         
     }

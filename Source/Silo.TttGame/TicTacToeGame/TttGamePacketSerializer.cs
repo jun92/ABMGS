@@ -34,6 +34,9 @@ public class TttGamePacketSerializer
         return builder.SizedByteArray();
     }
 
+    public static TGameNotifyGameStarted DeserializeNotifyGameStarted(byte[] parameter) => TGameNotifyGameStarted.GetRootAsTGameNotifyGameStarted(new ByteBuffer(parameter));
+    
+
     public static byte[] SerializeNotifyGameEnded(Guid winnerPlayerId)
     {
         FlatBufferBuilder builder = new(128);
