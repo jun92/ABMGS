@@ -1,3 +1,4 @@
+using Nerdbank.MessagePack;
 using Silo.Player;
 using SyncnetPlatform.Extensions;
 using SyncnetPlatform.Network.Utils;
@@ -140,11 +141,11 @@ public partial class ABMGS_TestMain
         await SendReadyAndCheck(roomId, player01, player1Id, player02);
         await SendReadyAndCheck(roomId, player02, player2Id, player01, true);
         
-        // await PutMarkerOnBoardTest(roomId, player01, player1Id, player02, player2Id, 0, 0, playRoomState);
-        // await PutMarkerOnBoardTest(roomId, player02, player2Id, player01, player1Id, 1, 0, playRoomState);
-        // await PutMarkerOnBoardTest(roomId, player01, player1Id, player02, player2Id, 1, 1, playRoomState);
-        // await PutMarkerOnBoardTest(roomId, player02, player2Id, player01, player1Id, 2, 0, playRoomState);
-        // await PutMarkerOnBoardTest(roomId, player01, player1Id, player02, player2Id, 2, 2, playRoomState);
+        await PutMarkerOnBoardTest(roomId, player01, player1Id, player02, player2Id, 0, 0);
+        await PutMarkerOnBoardTest(roomId, player02, player2Id, player01, player1Id, 1, 0);
+        await PutMarkerOnBoardTest(roomId, player01, player1Id, player02, player2Id, 1, 1);
+        await PutMarkerOnBoardTest(roomId, player02, player2Id, player01, player1Id, 2, 0);
+        await PutMarkerOnBoardTest(roomId, player01, player1Id, player02, player2Id, 2, 2, true, player1Id);
         
         await CloseAuthoredWebSocket(player01);
         await CloseAuthoredWebSocket(player02);
@@ -169,31 +170,62 @@ public partial class ABMGS_TestMain
         Guid playerWhoPutsId, 
         ClientWebSocket playerOpponent,
         Guid playerOpponentId,
-        int x, int y, TttGamePlayRoomState tttGamePlayRoomState)
+        int x, int y,
+        bool expectedGameEnd = false,
+        Guid expectedWinnerId = default(Guid))
     {
         byte[] reqActionPutMarker = BuildTGameReqActionPutMarker(playerWhoPutsId, x, y);
-        
         byte[] reqPlayerActionToPlayRoom = BuildReqPlayerActionToPlayRoom(roomId, Command.PutMarker, reqActionPutMarker );
         (WebSocketReceiveResult result, PacketWrapper packetWrapper) = await SendAndReceive(playerWhoPuts, reqPlayerActionToPlayRoom);
         Assert.NotEqual(0, result.Count);
+        Assert.Equal(SystemPacket.OnPlayerActionToPlayRoomResult, packetWrapper.SystemPacketType);
+        OnPlayerActionToPlayRoomResult onPlayerActionToPlayRoomResult01 = packetWrapper.SystemPacketAsOnPlayerActionToPlayRoomResult();
+        Assert.Equal(Command.PutMarker, onPlayerActionToPlayRoomResult01.ActionType);
+        TGameReqActionPutItem onReqActionPutItem01 =
+            TttGamePacketSerializer.DeserializeGameReqActionPutItem(onPlayerActionToPlayRoomResult01
+                .GetActionParameterResultArray());
+        Assert.Equal(playerWhoPutsId, new Guid(onReqActionPutItem01.PlayerId));
+        Assert.Equal(x, onReqActionPutItem01.X);
+        Assert.Equal(y, onReqActionPutItem01.Y);
         
-        Assert.Equal(SystemPacket.OnPlayRoomStateUpdate, packetWrapper.SystemPacketType);
-        OnPlayRoomStateUpdate onPlayRoomStateUpdate = packetWrapper.SystemPacketAsOnPlayRoomStateUpdate();
-        tttGamePlayRoomState.Deserialize(onPlayRoomStateUpdate.GetUpdatedRoomStateArray());
-        Assert.Equal(tttGamePlayRoomState.BoardState[x, y].PlayerId, playerWhoPutsId);
-        
+        if(expectedGameEnd)
+        {
+            (result, packetWrapper) = await ReceiveAsync(playerWhoPuts);
+            Assert.NotEqual(0, result.Count);
+            Assert.Equal(SystemPacket.OnPlayerActionToPlayRoomResult, packetWrapper.SystemPacketType);
+            OnPlayerActionToPlayRoomResult onPlayerActionToPlayRoomResultGameEnd01 = packetWrapper.SystemPacketAsOnPlayerActionToPlayRoomResult();
+            Assert.Equal(Command.GameEnded, onPlayerActionToPlayRoomResultGameEnd01.ActionType);
+            TGameNotifyGameEnd onNotifyGameEnd01 = TttGamePacketSerializer.DeserializeGameNotifyGameEnd(onPlayerActionToPlayRoomResultGameEnd01.GetActionParameterResultArray());
+            Assert.Equal(expectedWinnerId, new Guid(onNotifyGameEnd01.Winner));
+        }
+
         (result, packetWrapper) = await ReceiveAsync(playerWhoPuts);
         Assert.NotEqual(0, result.Count);
         Assert.Equal(SystemPacket.ResPlayerActionToPlayRoom, packetWrapper.SystemPacketType);
-        ResPlayerActionToPlayRoom resPlayerActionToPlayRoom = packetWrapper.SystemPacketAsResPlayerActionToPlayRoom();
-        Assert.Equal(PacketErrorCodes.Success, resPlayerActionToPlayRoom.Result);
-        
+        ResPlayerActionToPlayRoom resPlayerActionToPlayRoom01 = packetWrapper.SystemPacketAsResPlayerActionToPlayRoom();
+        Assert.Equal(PacketErrorCodes.Success, resPlayerActionToPlayRoom01.Result);
+
         (result, packetWrapper) = await ReceiveAsync(playerOpponent);
         Assert.NotEqual(0, result.Count);
-        Assert.Equal(SystemPacket.OnPlayRoomStateUpdate, packetWrapper.SystemPacketType);
-        onPlayRoomStateUpdate = packetWrapper.SystemPacketAsOnPlayRoomStateUpdate();
-        tttGamePlayRoomState.Deserialize(onPlayRoomStateUpdate.GetUpdatedRoomStateArray());
-        Assert.Equal(tttGamePlayRoomState.BoardState[x, y].PlayerId, playerWhoPutsId);
+        Assert.Equal(SystemPacket.OnPlayerActionToPlayRoomResult, packetWrapper.SystemPacketType);
+        OnPlayerActionToPlayRoomResult onPlayerActionToPlayRoomResult02 = packetWrapper.SystemPacketAsOnPlayerActionToPlayRoomResult();
+        Assert.Equal(Command.PutMarker, onPlayerActionToPlayRoomResult02.ActionType);
+        TGameReqActionPutItem onReqActionPutItem02 =
+            TttGamePacketSerializer.DeserializeGameReqActionPutItem(onPlayerActionToPlayRoomResult02
+                .GetActionParameterResultArray());
+        Assert.Equal(playerWhoPutsId, new Guid(onReqActionPutItem02.PlayerId));
+        Assert.Equal(x, onReqActionPutItem02.X);
+        Assert.Equal(y, onReqActionPutItem02.Y);
+        if (expectedGameEnd)
+        {
+            (result, packetWrapper) = await ReceiveAsync(playerOpponent);
+            Assert.NotEqual(0, result.Count);
+            Assert.Equal(SystemPacket.OnPlayerActionToPlayRoomResult, packetWrapper.SystemPacketType);
+            OnPlayerActionToPlayRoomResult onPlayerActionToPlayRoomResultGameEnd02 = packetWrapper.SystemPacketAsOnPlayerActionToPlayRoomResult();
+            Assert.Equal(Command.GameEnded, onPlayerActionToPlayRoomResultGameEnd02.ActionType);
+            TGameNotifyGameEnd onNotifyGameEnd = TttGamePacketSerializer.DeserializeGameNotifyGameEnd(onPlayerActionToPlayRoomResultGameEnd02.GetActionParameterResultArray());
+            Assert.Equal(expectedWinnerId, new Guid(onNotifyGameEnd.Winner));
+        }
     }
 }
 

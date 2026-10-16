@@ -13,6 +13,7 @@ public struct Command
     public const string ReadyUpdated = "ReadyUpdated";
     public const string GameStart = "GameStart";
     public const string PutMarker = "Put";
+    public const string GameEnded = "GameEnded";
 }
 public class TttGamePlayRoomCustomBehavior(
     IPlayRoomCustomState playRoomCustomState,
@@ -67,30 +68,14 @@ public class TttGamePlayRoomCustomBehavior(
             logger.LogError("PutMaker returns Error");
             return;
         }
-        if (!_tttGamePlayRoomState!.IsGameOver())
+        
+        sendBuffer.PushSendQueue(Command.PutMarker, parameter, p => true);
+
+        if (_tttGamePlayRoomState!.IsGameOver())
         {
-            logger.LogInformation("not game over");
-            return;
+            byte[] notifyGameEnded = TttGamePacketSerializer.SerializeNotifyGameEnded(playerId);
+            sendBuffer.PushSendQueue(Command.GameEnded, notifyGameEnded, p => true);
         }
-        
-        // if _tttGamePlayRoomState.WinnerPlayerId is Guid.Empty, it's draw, otherwise the winnner is him.
-
-        // byte[] gameEndedPacket = TttGamePacketSerializer.SerializeNotifyGameEnded(_tttGamePlayRoomState.WinnerPlayerId);
-        // sendBuffer.BroadcastToAll("gameend", gameEndedPacket);
-        
-        // Update player data. wincount/losecount/playcount
-        // if (_tttGamePlayRoomState.WinnerPlayerId != Guid.Empty)
-        // {
-        //     
-        // }
-        
-        
-    }
-
-
-    // Flush all delta-ed player custom data to player actors. mostly at the  end of a gameplay.
-    private void FlushPlayerCustomDataToPlayerActor()
-    {
     }
 
     private void HandleReqPlayerReady(byte[] parameter, Guid playerId, IPlayRoomSendBuffer sendBuffer)

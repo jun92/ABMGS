@@ -58,4 +58,31 @@ public class TttGamePacketSerializer
         return builder.SizedByteArray();
     }
 
+    public static byte[] SerializeOnReqActionPutItem(Guid playerId, int x, int y)
+    {
+        FlatBufferBuilder builder = new(128);
+        StringOffset playerIdOffset = builder.CreateString(playerId.ToString());
+        TGameReqActionPutItem.StartTGameReqActionPutItem(builder);
+        TGameReqActionPutItem.AddPlayerId(builder, playerIdOffset);
+        TGameReqActionPutItem.AddX(builder, x);
+        TGameReqActionPutItem.AddY(builder, y);
+        Offset<TGameReqActionPutItem> offset = TGameReqActionPutItem.EndTGameReqActionPutItem(builder);
+        builder.Finish(offset.Value);
+        return builder.SizedByteArray();
+    }
+    public static TGameReqActionPutItem DeserializeGameReqActionPutItem(byte[] parameter) => TGameReqActionPutItem.GetRootAsTGameReqActionPutItem(new ByteBuffer(parameter));
+
+    public static byte[] SerializeOnGameEnd(Guid winnerPlayerId)
+    {
+        FlatBufferBuilder builder = new(64);
+        StringOffset winnerPlayerIdOffset = builder.CreateString(winnerPlayerId.ToString());
+        TGameNotifyGameEnd.StartTGameNotifyGameEnd(builder);
+        TGameNotifyGameEnd.AddWinner(builder, winnerPlayerIdOffset);
+        Offset<TGameNotifyGameEnd> offset = TGameNotifyGameEnd.EndTGameNotifyGameEnd(builder);
+        builder.Finish(offset.Value);
+        return builder.SizedByteArray();
+    }
+    
+    public static TGameNotifyGameEnd DeserializeGameNotifyGameEnd(byte[] parameter) => TGameNotifyGameEnd.GetRootAsTGameNotifyGameEnd(new ByteBuffer(parameter));
+
 }
