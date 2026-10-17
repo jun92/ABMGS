@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Builder;
+using Microsoft.Extensions.Logging;
 using SyncnetPlatform.ApplicationBuilder.Options;
 using SyncnetPlatform.Extensions;
 using System.Threading.Tasks;
@@ -23,6 +24,9 @@ public class SyncnetActorApplication
         {
             _app.SyncnetDbMigrate();
         }
+        _app.Logger.LogInformation("Syncnet Actor (Silo) Application initialized for {ApplicationName} in {EnvironmentName}",
+            _app.Environment.ApplicationName,
+            _app.Environment.EnvironmentName);
         await _app.RunAsync();
     }
 }

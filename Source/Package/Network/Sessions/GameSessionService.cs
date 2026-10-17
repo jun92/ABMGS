@@ -187,7 +187,7 @@ public class GameSessionService : IGameSessionService, ISendQueueObserver
                         }
                         catch(WebSocketException ex)
                         {
-                            _logger.LogError(ex, $"WebSocket exception while closing it: {nameof(RunGameLoop)}");
+                            _logger.LogError(ex, "WebSocket exception while closing it: {MethodName}", nameof(RunGameLoop));
                         }
                         exitLoop = true;
                         break;
