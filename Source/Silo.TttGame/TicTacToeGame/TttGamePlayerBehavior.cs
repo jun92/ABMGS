@@ -76,6 +76,7 @@ public static class ActionCommand
 // TGame means Tic-Tac-Toe Game.
 public class TttGamePlayerBehavior(IPlayerDataExtend playerExtendData) : IPlayerCustomBehavior
 {
+
     public byte[] Serialize(IReadOnlyDictionary<string, object?> playerState)
     {
         return GetPlayerCustomState().Serialize(playerState);
@@ -102,9 +103,12 @@ public class TttGamePlayerBehavior(IPlayerDataExtend playerExtendData) : IPlayer
     public void OnCreatePlayRoom(PlayerState playerState, Guid playRoomId, byte[]? roomState)
     {
     }
-
     public void OnJoinPlayRoom(PlayerState playerState, Guid playRoomId, bool isOwner, byte[]? roomState)
     {
+    }
+    public void OnLeavePlayRoom(PlayerState playerState, Guid playRoomId)
+    {
+        
     }
     
     public void UpdatePlayerExtendDataByUserAction(string actionType, byte[] actionParameters, PlayerState playerState)
