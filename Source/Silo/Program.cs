@@ -20,8 +20,7 @@ builder.ConfigureActor(option =>
     option.UsePlayRoom<TttGamePlayRoomState, TttGamePlayRoomCustomBehavior>();
     
     option.AutoMigrateDatabase = true;
-    if(false)
-    //if( builder.Configuration.GetSection("ConnectionStrings:telemetry").Exists())
+    if(builder.Configuration.GetSection("ConnectionStrings:telemetry").Exists())
     {
         Action<SyncnetTelemetryOption> telemetryConfigure = option =>
         {

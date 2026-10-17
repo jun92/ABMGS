@@ -55,7 +55,7 @@ public class FlatBufferPacketRouter : IPacketRouter
                 return;
             }
         }
-        _logger.LogError($"Not found the handler function for type of {packetWrapper.SystemPacketType.ToString()}");
+        _logger.LogError("Not found the handler function for type of {PacketType}", packetWrapper.SystemPacketType);
     }
     public Task Execute(object packet)
     {
@@ -70,7 +70,7 @@ public class FlatBufferPacketRouter : IPacketRouter
                 if (Enum.TryParse(method.ReturnType.Name, out SystemPacket packetType))
                 {
                     _paramExtractionFuncTable[packetType] = FunctionBuilder.BuildFunctionWithReturnType<PacketWrapper>(method);
-                    _logger.LogTrace($"Found and stored the function for getting type of {packetType.ToString()}");
+                    _logger.LogTrace("Found and stored the function for getting type of {PacketType}", packetType);
                 }
             }
         }
@@ -79,7 +79,7 @@ public class FlatBufferPacketRouter : IPacketRouter
     {
         foreach (MethodInfo method in handler.GetType().GetMethods())
         {
-            _logger.LogInformation("Processing method:" + method.Name);
+            _logger.LogInformation("Processing method: {MethodName}", method.Name);
             PacketHandlerAttribute? attr = method.GetCustomAttribute<PacketHandlerAttribute>();
             if (attr != null)
             {
@@ -88,7 +88,7 @@ public class FlatBufferPacketRouter : IPacketRouter
                     var methodName = $"{handler.GetType().Name}.{method.Name}";
                     //_packetHandlerTable[packetType] = FunctionBuilder.BuildFunctionWithParameterType(handler, method);
                     _packetHandlerTable[packetType] = new PacketHandlerInfo(FunctionBuilder.BuildFunctionWithParameterType(handler, method), methodName);
-                    _logger.LogInformation($"Now binded the type of {packetType.ToString()} to the function: {method.Name} ");
+                    _logger.LogInformation("Now binded the type of {PacketType} to the function: {MethodName}", packetType, method.Name);
                 }
             }
         }

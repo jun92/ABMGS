@@ -324,12 +324,17 @@ public static class SyncnetPlatformBuilderExtension
 
     public static void UseFrontendSyncnetPlatform(this WebApplication app)
     {
+        app.UseSerilogRequestLogging();
         app.UseRouting();
         app.UseAuthentication();
         app.UseAuthorization();
         app.UseWebSockets();
         app.MapOrleansDashboard();
         app.MapControllers();
+
+        app.Logger.LogInformation("Syncnet Frontend Application initialized for {ApplicationName} in {EnvironmentName}",
+            app.Environment.ApplicationName,
+            app.Environment.EnvironmentName);
     }
 }
 
