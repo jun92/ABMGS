@@ -23,7 +23,7 @@ public partial class PlayerActor
             newPlayRoomId, request.Name, request.Private, request.MaxCount, request.Password);
         if (errorCode != PacketErrorCodes.Success)
         {
-            resCreateRoomArgs = new(errorCode, newPlayRoomId, []);
+            resCreateRoomArgs = new ResCreateRoomArgs(errorCode, newPlayRoomId, []);
             dataToSend =  SyncnetPacketBuilder.Build(resCreateRoomArgs);
             await _sendQueueActor.Push(dataToSend);
             return; 
@@ -32,7 +32,7 @@ public partial class PlayerActor
         // delegating onCreatePlayRoom event.
         playerCustomBehavior?.OnCreatePlayRoom(_playerState, newPlayRoomId, serializedPlayRoomState);
         
-        resCreateRoomArgs = new(errorCode, newPlayRoomId, serializedPlayRoomState);
+        resCreateRoomArgs = new ResCreateRoomArgs(errorCode, newPlayRoomId, serializedPlayRoomState);
         dataToSend = SyncnetPacketBuilder.Build(resCreateRoomArgs);
         await _sendQueueActor.Push(dataToSend);
     }
@@ -46,6 +46,7 @@ public partial class PlayerActor
         
         PacketErrorCodes errorCode = PacketErrorCodes.Success;
         (errorCode, byte[] playRoomCustomState) = await _playRoomSession.JoinPlayRoom(roomId);
+        
         playerCustomBehavior?.OnJoinPlayRoom(_playerState, roomId, false, playRoomCustomState);
 
         await _sendQueueActor!.Push(SyncnetPacketBuilder.Build<ResJoinRoomArgs>(
@@ -76,12 +77,17 @@ public partial class PlayerActor
     [PacketHandler(typeof(ReqLeaveRoom))]
     public async Task HandleReqLeavePlayRoom(ReqLeaveRoom request)
     {
-        if (!_isOnline || _playRoomSession is null) return;
+        if (!_isOnline || _playRoomSession is null || _sendQueueActor is null) return;
         
         Guid roomId = request.RoomId.ToGuid();
         PacketErrorCodes result = await _playRoomSession!.LeavePlayRoom(roomId);
 
-        await _sendQueueActor!.Push(SyncnetPacketBuilder.Build<ResLeaveRoomArgs>(
+        if (result == PacketErrorCodes.Success)
+        {
+            playerCustomBehavior?.OnLeavePlayRoom(_playerState, roomId);
+        }
+
+        await _sendQueueActor.Push(SyncnetPacketBuilder.Build<ResLeaveRoomArgs>(
             new ResLeaveRoomArgs(result)
             ));
     }
