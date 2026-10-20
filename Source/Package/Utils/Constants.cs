@@ -8,8 +8,8 @@ public static class Constants
 {
     public static class Telemetry
     {
-        public const string TraceSource = "Syncnet.Trace";
-        public const string ConnectionMeterName = "Syncnet.Meter";
+        public const string TraceSource = "Syncnet.Trace"; 
+        public const string ConnectionMeterName = "SyncnetPlatform";
     }
     public static class Endpoints
     {
