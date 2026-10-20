@@ -23,7 +23,7 @@ public class SyncnetMetricsService
     {
         _logger = logger;
         _activeConnectionCount = SyncnetTelemetry.Meter.CreateUpDownCounter<long>(
-            Constants.Telemetry.ConnectionMeterName,
+            "syncnet.connections.count",
             "{connections}",
             "Number of active connections"
             );
