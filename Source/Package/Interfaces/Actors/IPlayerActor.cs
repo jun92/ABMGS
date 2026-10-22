@@ -1,4 +1,5 @@
 using Orleans;
+using Orleans.Concurrency;
 using SyncnetPlatform.Actors;
 using SyncnetPlatform.Controllers;
 using SyncnetPlatform.Protocols.Generated;
@@ -17,8 +18,10 @@ public interface IPlayerActor : IGrainWithGuidKey, IPacketHandlerActor
     [Alias("OnUpdateForPlayRoomMembers")]
     ValueTask OnUpdateForPlayRoomMembers(PlayRoomMember playRoomMember, PlayRoomMemberUpdateReason memberStatus);
 
-    [Alias("OnUpdatePlayerExtendData")]
-    ValueTask OnUpdatePlayerExtendData(byte[] extendData);
+
+    [AlwaysInterleave]
+    [Alias("OnUpdatePlayerExtendedData")]
+    ValueTask OnUpdatePlayerExtendedData(string updateType, byte[] serializedUpdatedData);
     
     [Alias("SendDirectDeliverData")]
     Task<PacketErrorCodes> SendDirectDeliverData(Guid toPlayerId, string message, DirectDeliveryDataType dataType);

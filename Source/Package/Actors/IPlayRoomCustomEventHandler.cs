@@ -5,7 +5,10 @@ using System.Threading.Tasks;
 
 namespace SyncnetPlatform.Actors;
 
-public record PlayerActionResult(Dictionary<Guid, byte[]> PlayerUpdatedStats);
+//public record PlayerActionResult(Dictionary<Guid, byte[]> PlayerUpdatedStats);
+
+public record PatchPlayerExtendDataRequest(Guid PlayerId, string PatchRequestType, byte[] PatchData);
+public record PlayerActionResult(PatchPlayerExtendDataRequest[] PatchPlayerExtendDataRequests);
 
 public record PlayRoomActionResult(byte[] PlayRoomUpdatedState);
 

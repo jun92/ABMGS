@@ -100,6 +100,11 @@ public class TttGamePlayerBehavior(IPlayerDataExtend playerExtendData) : IPlayer
         return Task.FromResult(false); // return true if you need to update database.
     }
 
+    public bool UpdatePlayerExtendDataByPlayRoomResult(string playRoomResultType, byte[] updatedData, PlayerState playerState)
+    {
+        throw new NotImplementedException();
+    }
+
     public void OnCreatePlayRoom(PlayerState playerState, Guid playRoomId, byte[]? roomState)
     {
     }
