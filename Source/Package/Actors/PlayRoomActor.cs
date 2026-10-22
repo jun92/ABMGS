@@ -203,12 +203,14 @@ public class PlayRoomActor : Grain, IPlayRoomActor
 
         if (updatedPlayerExtendData is not null)
         {
-            foreach(KeyValuePair<Guid, byte[]> playerExtendData in updatedPlayerExtendData.PlayerUpdatedStats)
+            foreach (PatchPlayerExtendDataRequest patchData in updatedPlayerExtendData.PatchPlayerExtendDataRequests)
             {
-                PlayRoomMember? updatedMember = _players.Find(p => p.PlayerId == playerExtendData.Key);
-                if (updatedMember is null) continue;
-                IPlayerActor p = GrainFactory.GetGrain<IPlayerActor>(updatedMember.PlayerId);
-                await p.OnUpdatePlayerExtendData(playerExtendData.Value);
+                if (_players.Find(p => p.PlayerId == patchData.PlayerId) is not { } patchTargetMember)
+                {
+                    continue;
+                }
+                IPlayerActor p = GrainFactory.GetGrain<IPlayerActor>(patchTargetMember.PlayerId);
+                await p.OnUpdatePlayerExtendedData(patchData.PatchRequestType, patchData.PatchData);
             }
         }
         return PacketErrorCodes.Success;

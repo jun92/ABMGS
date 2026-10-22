@@ -11,6 +11,11 @@ public class MyPlayerBehavior : IPlayerCustomBehavior
         return Task.CompletedTask;
     }
 
+    public bool UpdatePlayerExtendDataByPlayRoomResult(string playRoomResultType, byte[] updatedData, PlayerState playerState)
+    {
+        throw new NotImplementedException();
+    }
+
     public void OnCreatePlayRoom(PlayerState playerState, Guid playRoomId, byte[]? roomState)
     {
         throw new NotImplementedException();
