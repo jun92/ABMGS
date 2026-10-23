@@ -85,4 +85,18 @@ public class TttGamePacketSerializer
     
     public static TGameNotifyGameEnd DeserializeGameNotifyGameEnd(byte[] parameter) => TGameNotifyGameEnd.GetRootAsTGameNotifyGameEnd(new ByteBuffer(parameter));
 
+    public static byte[] SerializeGameResultUpdate(Guid playerId, string updateField, int increaseValue)
+    {
+        FlatBufferBuilder builder = new(128);
+        StringOffset playerIdOffset = builder.CreateString(playerId.ToString());
+        StringOffset updateFieldOffset = builder.CreateString(updateField);
+        TGameGameResultUpdate.StartTGameGameResultUpdate(builder);
+        TGameGameResultUpdate.AddPlayerId(builder, playerIdOffset);
+        TGameGameResultUpdate.AddIncreaseField(builder, updateFieldOffset);
+        TGameGameResultUpdate.AddIncreaseAmount(builder, increaseValue);
+        Offset<TGameGameResultUpdate> offset = TGameGameResultUpdate.EndTGameGameResultUpdate(builder);
+        builder.Finish(offset.Value);
+        return builder.SizedByteArray();
+    }
+
 }

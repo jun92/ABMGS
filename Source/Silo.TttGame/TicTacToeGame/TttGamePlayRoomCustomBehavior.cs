@@ -100,6 +100,8 @@ public class TttGamePlayRoomCustomBehavior(
 
             List<Guid> players = _tttGamePlayRoomState.GetBroadcastTargets();
             sendBuffer.PushSendQueue(Command.GameStart, dataToSend, p => players.Contains(p.PlayerId));
+
+            
         }
         
     }
