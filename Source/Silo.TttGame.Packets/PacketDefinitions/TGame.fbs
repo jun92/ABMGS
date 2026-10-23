@@ -69,4 +69,11 @@ table TGameNotifyGameEnd {
     winner: string; // Guid.Empty means "draw"
     
 }
+// 게임룸에서 플레이어 데이타 수정을 위해 전달하는 데이타 
+// 예) increase_field = "win", increase_amount = 1 >> 승수를 1 올려라.
+table TGameGameResultUpdate {
+    player_id: string;
+    increase_field: string;
+    increase_amount: int;
+}
 

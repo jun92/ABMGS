@@ -53,6 +53,13 @@ public class TttGamePlayRoomState : ITttGamePlayRoomState
         }
     }
 
+    public Guid GetLooserPlayerId(Guid winnerPlayerId)
+    {
+        List<Guid> playerIds = _playerReadyState.Keys.ToList();
+        playerIds.Remove(winnerPlayerId);
+        return playerIds.Single();
+    }
+
     public bool PutMarket(int x, int y, Guid playerId)
     {
         //early exit check.
