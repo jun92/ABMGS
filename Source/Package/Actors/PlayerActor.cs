@@ -40,10 +40,6 @@ public partial class PlayerActor(
     private CancellationTokenSource? _ctsForRunRoutingPackets;
     private Task? _runRoutingPackets;
     private ISendQueueActor? _sendQueueActor = null!;
-    
-    
-    private bool _isPlayerStatsDelegated = false;
-
 
     // Player's properties.
     private int _dbid;
@@ -203,16 +199,6 @@ public partial class PlayerActor(
     {
         if (!_isOnline || _sendQueueActor == null) return;
         await _sendQueueActor.Push(PacketBuilder.Build(new OnPlayerActionToPlayRoomResultArgs(resultType, resultParameters)));
-    }
-
-    public ValueTask<bool> IsDelegatingPlayerStats()
-    {
-        return ValueTask.FromResult(_isPlayerStatsDelegated);
-    }
-
-    private void SetPlayerStatsDelegated(bool isDelegatingNow)
-    {
-        _isPlayerStatsDelegated = isDelegatingNow;
     }
     
     private readonly struct PendingPacket(byte[] data, Activity? queueActivity)
