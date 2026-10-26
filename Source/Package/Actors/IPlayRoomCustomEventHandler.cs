@@ -12,6 +12,10 @@ public record PlayerActionResult(PatchPlayerExtendDataRequest[] PatchPlayerExten
 
 public record PlayRoomActionResult(byte[] PlayRoomUpdatedState);
 
+public record PlayerExtendDataPatch(Guid PlayerId, byte[] PatchSet);
+public record PlayerExtendDataPatches(List<PlayerExtendDataPatch> PlayerExtendDataPatchSets);
+
+
 public interface IPlayRoomCustomEventHandler
 {
     Task<IPlayRoomCustomState> OnPlayRoomInitializingAsync();
@@ -31,6 +35,6 @@ public interface IPlayRoomCustomEventHandler
     /// PlayerActionResult: if not null, player extend data will be updated with this and database too.
     /// PlayRoomActionResult: if not null, play room's states are serialized and broadcast to all players in the playroom.
     /// </returns>
-    Task<(PlayerActionResult?, PlayRoomActionResult?)> ReqPlayerActionToPlayRoom(Guid playerId, string actionType, byte[] actionParameter, IPlayRoomSendBuffer sendBuffer);
+    Task<(PlayerExtendDataPatches?, PlayRoomActionResult?)> ReqPlayerActionToPlayRoom(Guid playerId, string actionType, byte[] actionParameter, IPlayRoomSendBuffer sendBuffer);
     Task OnTimer(float delta);
 }
