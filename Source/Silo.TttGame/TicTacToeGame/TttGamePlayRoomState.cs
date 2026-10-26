@@ -52,6 +52,8 @@ public class TttGamePlayRoomState : ITttGamePlayRoomState
             _turnIndex = 0;
         }
     }
+    
+    
 
     public Guid GetLooserPlayerId(Guid winnerPlayerId)
     {
