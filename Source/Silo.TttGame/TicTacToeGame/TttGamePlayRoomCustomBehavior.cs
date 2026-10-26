@@ -44,7 +44,7 @@ public class TttGamePlayRoomCustomBehavior(
         _tttGamePlayRoomState!.AddPlayer(id, TttGamePacketSerializer.DeserializePlayerCustomData(playerExtendDataArray));
         return Task.FromResult(0);
     }
-    public Task<(PlayerActionResult?, PlayRoomActionResult?)> ReqPlayerActionToPlayRoom(Guid playerId, string actionType,
+    public Task<(PlayerExtendDataPatches?, PlayRoomActionResult?)> ReqPlayerActionToPlayRoom(Guid playerId, string actionType,
         byte[] actionParameter, IPlayRoomSendBuffer sendBuffer)
     {
         switch (actionType)
@@ -58,13 +58,13 @@ public class TttGamePlayRoomCustomBehavior(
                 {
                     // _tttGamePlayRoomState!.WinnerPlayerId
                     TttGamePacketSerializer.SerializeGameResultUpdate(_tttGamePlayRoomState!.WinnerPlayerId, "Win", 1);
-                    PlayerActionResult playerActionResult = new PlayerActionResult()
+                    
 
 
                 }
                 break;
         }
-        return Task.FromResult<(PlayerActionResult?, PlayRoomActionResult?)>((null, null));
+        return Task.FromResult<(PlayerExtendDataPatches?, PlayRoomActionResult?)>((null, null));
     }
 
     private (bool, bool) HandleReqPutMarker(byte[] parameter, Guid playerId, IPlayRoomSendBuffer sendBuffer)
