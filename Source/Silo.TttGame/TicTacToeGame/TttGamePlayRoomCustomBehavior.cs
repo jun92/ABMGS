@@ -53,20 +53,28 @@ public class TttGamePlayRoomCustomBehavior(
                 HandleReqPlayerReady(actionParameter, playerId, sendBuffer);
                 break;
             case Command.PutMarker:
-                HandleReqPutMarker(actionParameter, playerId, sendBuffer);
+                (bool bSuccess, bool isGameOver) =  HandleReqPutMarker(actionParameter, playerId, sendBuffer);
+                if (isGameOver)
+                {
+                    // _tttGamePlayRoomState!.WinnerPlayerId
+                    TttGamePacketSerializer.SerializeGameResultUpdate(_tttGamePlayRoomState!.WinnerPlayerId, "Win", 1);
+                    PlayerActionResult playerActionResult = new PlayerActionResult()
+
+
+                }
                 break;
         }
         return Task.FromResult<(PlayerActionResult?, PlayRoomActionResult?)>((null, null));
     }
 
-    private void HandleReqPutMarker(byte[] parameter, Guid playerId, IPlayRoomSendBuffer sendBuffer)
+    private (bool, bool) HandleReqPutMarker(byte[] parameter, Guid playerId, IPlayRoomSendBuffer sendBuffer)
     {
         TGameReqActionPutItem putItem = TGameReqActionPutItem.GetRootAsTGameReqActionPutItem(new ByteBuffer(parameter));
         
         if (!_tttGamePlayRoomState!.PutMarket(putItem.X, putItem.Y, playerId))
         {
             logger.LogError("PutMaker returns Error");
-            return;
+            return (false, false);
         }
         
         sendBuffer.PushSendQueue(Command.PutMarker, parameter, p => true);
@@ -75,7 +83,9 @@ public class TttGamePlayRoomCustomBehavior(
         {
             byte[] notifyGameEnded = TttGamePacketSerializer.SerializeNotifyGameEnded(playerId);
             sendBuffer.PushSendQueue(Command.GameEnded, notifyGameEnded, p => true);
+            return (true, true);
         }
+        return (true, false);
     }
 
     private void HandleReqPlayerReady(byte[] parameter, Guid playerId, IPlayRoomSendBuffer sendBuffer)
