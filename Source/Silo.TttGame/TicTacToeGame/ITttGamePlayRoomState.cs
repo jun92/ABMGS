@@ -14,4 +14,5 @@ public interface ITttGamePlayRoomState : IPlayRoomCustomState
     void AddPlayer(Guid id, Dictionary<string, object?> extendData);
     void RemovePlayer(Guid id);
     bool SetPlayerReady(Guid playerId, bool readyState);
+    Guid GetLooserPlayerId(Guid winnerPlayerId);
 }
