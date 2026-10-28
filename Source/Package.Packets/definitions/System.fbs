@@ -24,16 +24,13 @@ union SystemPacket {
     ReqPlayerListInRoom,
     ResPlayerListInRoom,
     OnPlayRoomStateUpdate,
-    OnPlayRoomUpdatePlayerExtendData,
+    //OnPlayRoomUpdatePlayerExtendData,
     ReqPlayerActionToPlayRoom,
     ResPlayerActionToPlayRoom,
     OnPlayerActionToPlayRoomResult,
     ReqLeaveRoom,
     ResLeaveRoom,
     OnPlayerLeaveRoom,
-    ReqBroadcastRoom,
-    ResBroadcastRoom,
-    BroadcastRoom,
     ReqUpdatePlayerName,
     ResUpdatePlayerName
 }

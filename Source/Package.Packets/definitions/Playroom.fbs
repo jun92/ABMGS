@@ -66,10 +66,10 @@ table OnPlayRoomStateUpdate  {
 }
 
 // 특정 사용자의 정보가 업데이트 되었을 경우 브로드 캐스팅 
-table OnPlayRoomUpdatePlayerExtendData {
-    player_id: GuidType;
-    updated_player_extend_data: [ubyte];
-}
+//table OnPlayRoomUpdatePlayerExtendData {
+//    player_id: GuidType;
+//    updated_player_extend_data: [ubyte];
+//}
 
 table ReqLeaveRoom{
     room_id: GuidType;
@@ -84,19 +84,4 @@ table OnPlayerLeaveRoom {
     room_id: GuidType;
     player_id: GuidType;
     name: string;
-}
-
-table ReqBroadcastRoom{
-    room_id: GuidType;
-    from: GuidType;
-    message: string;
-}
-
-table ResBroadcastRoom{
-    result: PacketErrorCodes;
-}
-
-table BroadcastRoom{
-    from: GuidType;
-    message: string;
 }

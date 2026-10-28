@@ -16,6 +16,7 @@ public interface IPlayerCustomBehavior
     
     // As a result of play room's game end result.
     bool UpdatePlayerExtendDataByPlayRoomResult(string playRoomResultType, byte[] updatedData, PlayerState playerState);
+    bool PatchPlayerExtendData(byte[] patchData, PlayerState playerState);
 
     void OnCreatePlayRoom(PlayerState playerState, Guid playRoomId, byte[]? roomState);
     void OnJoinPlayRoom(PlayerState playerState, Guid playRoomId, bool isOwner, byte[]? roomState);

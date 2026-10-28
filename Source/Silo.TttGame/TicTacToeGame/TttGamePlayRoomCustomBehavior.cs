@@ -1,5 +1,6 @@
 using Google.FlatBuffers;
 using Microsoft.Extensions.Logging;
+using Silo.TttGame.Models;
 using Silo.TttGame.TicTacToeGame;
 using SyncnetPlatform.Actors;
 using SyncnetPlatform.Network.Buffers;
@@ -47,6 +48,9 @@ public class TttGamePlayRoomCustomBehavior(
     public Task<(PlayerExtendDataPatches?, PlayRoomActionResult?)> ReqPlayerActionToPlayRoom(Guid playerId, string actionType,
         byte[] actionParameter, IPlayRoomSendBuffer sendBuffer)
     {
+        if (_tttGamePlayRoomState is null) 
+            return Task.FromResult<(PlayerExtendDataPatches?, PlayRoomActionResult?)>((null, null));
+        
         switch (actionType)
         {
             case Command.Ready:
@@ -56,10 +60,17 @@ public class TttGamePlayRoomCustomBehavior(
                 (bool bSuccess, bool isGameOver) =  HandleReqPutMarker(actionParameter, playerId, sendBuffer);
                 if (isGameOver)
                 {
-                    // _tttGamePlayRoomState!.WinnerPlayerId
-                    TttGamePacketSerializer.SerializeGameResultUpdate(_tttGamePlayRoomState!.WinnerPlayerId, "Win", 1);
+                    List<(string, int)> winnerUpdate = [(TttGamePlayerDataExtendDefinition.WinCount, 1)];
+                    List<(string, int)> loserUpdate = [(TttGamePlayerDataExtendDefinition.LoseCount, 1)];
                     
+                    // _tttGamePlayRoomState!.WinnerPlayerId
+                    byte[] winArray = TttGamePacketSerializer.SerializePlayerExtendPatch(winnerUpdate);
+                    byte[] loseArray = TttGamePacketSerializer.SerializePlayerExtendPatch(loserUpdate);
+                    PlayerExtendDataPatch winnerPatch = new (_tttGamePlayRoomState.WinnerPlayerId, winArray);
+                    PlayerExtendDataPatch loserPatch = new (_tttGamePlayRoomState.GetLooserPlayerId(_tttGamePlayRoomState.WinnerPlayerId), loseArray);
 
+                    PlayerExtendDataPatches playerExtendDataPatches = new([winnerPatch, loserPatch]);
+                    return  Task.FromResult<(PlayerExtendDataPatches?, PlayRoomActionResult?)>((playerExtendDataPatches, null));
 
                 }
                 break;
