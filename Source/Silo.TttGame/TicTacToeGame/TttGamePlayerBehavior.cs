@@ -105,6 +105,34 @@ public class TttGamePlayerBehavior(IPlayerDataExtend playerExtendData) : IPlayer
         throw new NotImplementedException();
     }
 
+    public bool PatchPlayerExtendData(byte[] patchData, PlayerState playerState)
+    {
+        // Use your favorite serialize/deserialize methods here. I use FlatBuffer here.
+        TGamePlayerExtendDataPatchset patchSet = TGamePlayerExtendDataPatchset.GetRootAsTGamePlayerExtendDataPatchset(new ByteBuffer(patchData));
+        int itemCount = patchSet.PatchInfoLength;
+        for (int i = 0; i < patchSet.PatchInfoLength; i++)
+        {
+            TGamePlayerExtendDataPatchParam? aPatch = patchSet.PatchInfo(i);
+            if (aPatch == null) continue;
+
+            // Important part: Update your fields as the data(=patch set) 
+            string? targetKey = aPatch.Value.IncreaseField switch
+            {
+                not null and TttGamePlayerDataExtendDefinition.WinCount =>
+                    TttGamePlayerDataExtendDefinition.WinCount,
+                not null and TttGamePlayerDataExtendDefinition.LoseCount =>
+                    TttGamePlayerDataExtendDefinition.LoseCount,
+                _ => null
+            };
+            if (targetKey is not null)
+            {
+                int current = playerState[targetKey] is int val ? val : 0;
+                playerState[targetKey] = current +  aPatch.Value.IncreaseAmount;
+            }
+        }
+        return true;
+    }
+
     public void OnCreatePlayRoom(PlayerState playerState, Guid playRoomId, byte[]? roomState)
     {
     }

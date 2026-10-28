@@ -16,6 +16,11 @@ public class MyPlayerBehavior : IPlayerCustomBehavior
         throw new NotImplementedException();
     }
 
+    public bool PatchPlayerExtendData(byte[] patchData, PlayerState playerState)
+    {
+        throw new NotImplementedException();
+    }
+
     public void OnCreatePlayRoom(PlayerState playerState, Guid playRoomId, byte[]? roomState)
     {
         throw new NotImplementedException();

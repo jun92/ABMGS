@@ -19,9 +19,9 @@ public interface IPlayerActor : IGrainWithGuidKey, IPacketHandlerActor
     ValueTask OnUpdateForPlayRoomMembers(PlayRoomMember playRoomMember, PlayRoomMemberUpdateReason memberStatus);
 
 
-    [AlwaysInterleave]
-    [Alias("OnUpdatePlayerExtendedData")]
-    ValueTask OnUpdatePlayerExtendedData(string updateType, byte[] serializedUpdatedData);
+    // [AlwaysInterleave]
+    // [Alias("OnUpdatePlayerExtendedData")]
+    // ValueTask OnUpdatePlayerExtendedData(string updateType, byte[] serializedUpdatedData);
     
     [Alias("SendDirectDeliverData")]
     Task<PacketErrorCodes> SendDirectDeliverData(Guid toPlayerId, string message, DirectDeliveryDataType dataType);
@@ -34,6 +34,10 @@ public interface IPlayerActor : IGrainWithGuidKey, IPacketHandlerActor
 
     [Alias("OnPlayerActionToPlayRoomResult")]
     ValueTask OnPlayerActionToPlayRoomResult(Guid roomId, string resultType, byte[] resultParameters);
+        
+    [AlwaysInterleave]
+    [Alias("OnPlayerActionToPlayRoomState")]
+    ValueTask OnPatchPlayerExtendData(byte[] patchData);
 }
 
 

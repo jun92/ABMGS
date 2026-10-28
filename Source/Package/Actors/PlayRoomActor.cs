@@ -172,7 +172,7 @@ public class PlayRoomActor : Grain, IPlayRoomActor
         if (_playRoomCustomEventHandler is null) return PacketErrorCodes.InterfaceNotImplemented;
         #endregion 
         
-        PlayerActionResult? updatedPlayerExtendData = null;
+        PlayerExtendDataPatches? updatedPlayerExtendData = null;
         PlayRoomActionResult? updatedPlayRoomCustomState = null;
         
         // Custom processing 
@@ -201,16 +201,19 @@ public class PlayRoomActor : Grain, IPlayRoomActor
             await BroadcastPlayRoomCustomState(updatedPlayRoomCustomState.PlayRoomUpdatedState, m => true);
         }
 
+        // something need to be patched into player extend data.
         if (updatedPlayerExtendData is not null)
         {
-            foreach (PatchPlayerExtendDataRequest patchData in updatedPlayerExtendData.PatchPlayerExtendDataRequests)
+            foreach (PlayerExtendDataPatch aPatch in updatedPlayerExtendData.PlayerExtendDataPatchSets)
             {
-                if (_players.Find(p => p.PlayerId == patchData.PlayerId) is not { } patchTargetMember)
+                if (_players.Find(p => p.PlayerId == aPatch.PlayerId) is not { } targetMember)
                 {
                     continue;
                 }
-                IPlayerActor p = GrainFactory.GetGrain<IPlayerActor>(patchTargetMember.PlayerId);
-                await p.OnUpdatePlayerExtendedData(patchData.PatchRequestType, patchData.PatchData);
+                IPlayerActor p = GrainFactory.GetGrain<IPlayerActor>(targetMember.PlayerId);
+
+                int i = 0;
+
             }
         }
         return PacketErrorCodes.Success;

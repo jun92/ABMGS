@@ -8,12 +8,12 @@ namespace SyncnetPlatform.Actors;
 //public record PlayerActionResult(Dictionary<Guid, byte[]> PlayerUpdatedStats);
 
 public record PatchPlayerExtendDataRequest(Guid PlayerId, string PatchRequestType, byte[] PatchData);
-public record PlayerActionResult(PatchPlayerExtendDataRequest[] PatchPlayerExtendDataRequests);
+// public record PlayerActionResult(PatchPlayerExtendDataRequest[] PatchPlayerExtendDataRequests);
 
 public record PlayRoomActionResult(byte[] PlayRoomUpdatedState);
 
-public record PlayerExtendDataPatch(Guid PlayerId, byte[] PatchSet);
-public record PlayerExtendDataPatches(List<PlayerExtendDataPatch> PlayerExtendDataPatchSets);
+[GenerateSerializer] public record PlayerExtendDataPatch(Guid PlayerId, byte[] PatchSet);
+[GenerateSerializer] public record PlayerExtendDataPatches(List<PlayerExtendDataPatch> PlayerExtendDataPatchSets);
 
 
 public interface IPlayRoomCustomEventHandler

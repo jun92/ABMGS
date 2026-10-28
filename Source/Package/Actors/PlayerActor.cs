@@ -177,14 +177,23 @@ public partial class PlayerActor(
     /// </summary>
     /// <param name="updateType"></param>
     /// <param name="serializedUpdatedData"></param>
-    public async ValueTask OnUpdatePlayerExtendedData(string updateType, byte[] serializedUpdatedData)
+    // public async ValueTask OnUpdatePlayerExtendedData(string updateType, byte[] serializedUpdatedData)
+    // {
+    //     if( !_isOnline || _sendQueueActor == null || playerCustomBehavior is null) return;
+    //
+    //     //_isDirtyPlayerData = playerCustomBehavior.UpdatePlayerExtendDataByPlayRoomResult(updateType, serializedUpdatedData, _playerState);
+    //     _isDirtyPlayerData = playerCustomBehavior.PatchPlayerExtendData(serializedUpdatedData, _playerState);
+    //     OnPlayRoomUpdatePlayerExtendDataArgs updatedArgs = new(PlayerId, playerCustomBehavior.Serialize(_playerState.Extension));
+    //     byte[] dataToSend = PacketBuilder.Build(updatedArgs);
+    //     await _sendQueueActor.Push(dataToSend);
+    // }
+
+    public async ValueTask OnPatchPlayerExtendData(byte[] patchData)
     {
         if( !_isOnline || _sendQueueActor == null || playerCustomBehavior is null) return;
-
-        _isDirtyPlayerData = playerCustomBehavior.UpdatePlayerExtendDataByPlayRoomResult(updateType, serializedUpdatedData, _playerState);
-        OnPlayRoomUpdatePlayerExtendDataArgs updatedArgs = new(PlayerId, playerCustomBehavior.Serialize(_playerState.Extension));
-        byte[] dataToSend = PacketBuilder.Build(updatedArgs);
-        await _sendQueueActor.Push(dataToSend);
+        _isDirtyPlayerData = playerCustomBehavior.PatchPlayerExtendData(patchData, _playerState);
+        
+        
     }
 
     [OneWay]
