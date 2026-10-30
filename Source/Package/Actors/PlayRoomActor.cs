@@ -17,7 +17,8 @@ public class PlayRoomActor : Grain, IPlayRoomActor
     private readonly ILogger<PlayRoomActor> _logger;
     private Guid RoomId => GrainContext.GrainId.GetGuidKey();
 
-    private readonly List<PlayRoomMember> _players = [];
+    //private readonly List<PlayRoomMember> _players = [];
+    private readonly Dictionary<Guid, PlayRoomMember> _players = new();
 
     private int _maxPlayerCapacity = 4;
     private bool _isPrivate = false;
@@ -80,7 +81,7 @@ public class PlayRoomActor : Grain, IPlayRoomActor
         _isPrivate = isPrivate;
         _ownerPlayerId = owner.PlayerId;
 
-        _players.Add(owner);
+        _players.Add(owner.PlayerId, owner);
 
         if( _playRoomCustomEventHandler is not null)
         {
@@ -95,11 +96,11 @@ public class PlayRoomActor : Grain, IPlayRoomActor
     {
         #region Early exit check
         if (_ownerPlayerId == Guid.Empty) return (PacketErrorCodes.RoomNotFound, []);
-        if (_players.Exists(p => p.PlayerId == joiner.PlayerId)) return (PacketErrorCodes.AlreadyInRoom, []);
+        if (_players.ContainsKey(joiner.PlayerId)) return (PacketErrorCodes.AlreadyInRoom, []);
         if (_players.Count == _maxPlayerCapacity) return (PacketErrorCodes.RoomFull, []);
         #endregion
 
-        foreach (PlayRoomMember player in _players)
+        foreach (PlayRoomMember player in _players.Values)
         {
             IPlayerActor p = GrainFactory.GetGrain<IPlayerActor>(player.PlayerId);
             await p.OnUpdateForPlayRoomMembers(joiner, PlayRoomMemberUpdateReason.Join);
@@ -109,7 +110,7 @@ public class PlayRoomActor : Grain, IPlayRoomActor
             await _playRoomCustomEventHandler.AddPlayerToPlayRoom(joiner.PlayerId, joiner.PlayerExtendData ?? []);
         }
 
-        _players.Add(joiner);
+        _players.Add(joiner.PlayerId, joiner);
 
         return (PacketErrorCodes.Success, SerializePlayRoomCustomState());
     }
@@ -119,7 +120,7 @@ public class PlayRoomActor : Grain, IPlayRoomActor
 
     public Task<List<PlayRoomMember>> GetPlayersInPlayRoom()
     {
-        return Task.FromResult(_players);
+        return Task.FromResult(_players.Values.ToList());
     }
 
     public async Task<PacketErrorCodes> LeavePlayer(PlayRoomMember leaver)
@@ -129,7 +130,7 @@ public class PlayRoomActor : Grain, IPlayRoomActor
             return PacketErrorCodes.RoomNotFound;
         }
 
-        _players.RemoveAll(r => r.PlayerId == leaver.PlayerId);
+        _players.Remove(leaver.PlayerId);
         if(_players.Count == 0 )
         {
             _ownerPlayerId = Guid.Empty;
@@ -138,7 +139,7 @@ public class PlayRoomActor : Grain, IPlayRoomActor
             return PacketErrorCodes.Success;
         }
 
-        foreach(var player in _players)
+        foreach(var player in _players.Values)
         {
             IPlayerActor p = GrainFactory.GetGrain<IPlayerActor>(player.PlayerId);
             await p.OnUpdateForPlayRoomMembers(leaver, PlayRoomMemberUpdateReason.Leave);
@@ -146,7 +147,7 @@ public class PlayRoomActor : Grain, IPlayRoomActor
 
         if(_ownerPlayerId == leaver.PlayerId)
         {
-            _ownerPlayerId = _players.First().PlayerId;
+            _ownerPlayerId = _players.First().Key;
         }
 
         return PacketErrorCodes.Success;
@@ -159,7 +160,7 @@ public class PlayRoomActor : Grain, IPlayRoomActor
     
     /// <summary>
     /// 초기 시작시에만 PlayRoomCustomState를 sync하고
-    /// 이후의 변경점은 IPlayRoomSendBuffer에 담긴 custom 값들을 클라이언트에 전송해서 게임을 진행하도록한다. 
+    /// 이후의 변경점은 IPlayRoomSendBuffer에 담긴 delta 값들을 클라이언트에 전송해서 게임을 진행하도록한다. 
     /// </summary>
     /// <param name="playerId"></param>
     /// <param name="actionType"></param>
@@ -172,7 +173,7 @@ public class PlayRoomActor : Grain, IPlayRoomActor
         if (_playRoomCustomEventHandler is null) return PacketErrorCodes.InterfaceNotImplemented;
         #endregion 
         
-        PlayerActionResult? updatedPlayerExtendData = null;
+        PlayerExtendDataPatches? updatedPlayerExtendData = null;
         PlayRoomActionResult? updatedPlayRoomCustomState = null;
         
         // Custom processing 
@@ -184,7 +185,7 @@ public class PlayRoomActor : Grain, IPlayRoomActor
         {
             SendEntity? sendEntity = _playRoomSendBuffer.PopSendQueue();
             if (sendEntity is null) break;
-            foreach (PlayRoomMember member in _players)
+            foreach (PlayRoomMember member in _players.Values)
             {
                 if (sendEntity.FilterFunc(member))
                 {
@@ -201,22 +202,23 @@ public class PlayRoomActor : Grain, IPlayRoomActor
             await BroadcastPlayRoomCustomState(updatedPlayRoomCustomState.PlayRoomUpdatedState, m => true);
         }
 
+        // something need to be patched into player extend data.
         if (updatedPlayerExtendData is not null)
         {
-            foreach(KeyValuePair<Guid, byte[]> playerExtendData in updatedPlayerExtendData.PlayerUpdatedStats)
+            foreach (PlayerExtendDataPatch aPatch in updatedPlayerExtendData.PlayerExtendDataPatchSets)
             {
-                PlayRoomMember? updatedMember = _players.Find(p => p.PlayerId == playerExtendData.Key);
-                if (updatedMember is null) continue;
-                IPlayerActor p = GrainFactory.GetGrain<IPlayerActor>(updatedMember.PlayerId);
-                await p.OnUpdatePlayerExtendData(playerExtendData.Value);
+                if (!_players.ContainsKey(aPatch.PlayerId)) continue;
+                IPlayerActor p = GrainFactory.GetGrain<IPlayerActor>(aPatch.PlayerId);
+                await p.OnPatchPlayerExtendData(aPatch.PatchSet);
             }
+            
         }
         return PacketErrorCodes.Success;
     }
 
     private async Task BroadcastPlayRoomCustomState(byte[] updatedData, Func<PlayRoomMember, bool> filterFunc)
     {
-        foreach (PlayRoomMember member in _players)
+        foreach (PlayRoomMember member in _players.Values)
         {
             if (!filterFunc(member)) continue;
             IPlayerActor  playerActor = GrainFactory.GetGrain<IPlayerActor>(member.PlayerId);

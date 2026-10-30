@@ -52,6 +52,15 @@ public class TttGamePlayRoomState : ITttGamePlayRoomState
             _turnIndex = 0;
         }
     }
+    
+    
+
+    public Guid GetLooserPlayerId(Guid winnerPlayerId)
+    {
+        List<Guid> playerIds = _playerReadyState.Keys.ToList();
+        playerIds.Remove(winnerPlayerId);
+        return playerIds.Single();
+    }
 
     public bool PutMarket(int x, int y, Guid playerId)
     {

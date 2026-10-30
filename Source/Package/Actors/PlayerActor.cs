@@ -1,31 +1,17 @@
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
-using Microsoft.IdentityModel.Tokens;
 using Orleans.Concurrency;
-using SyncnetPlatform.Controllers;
-using SyncnetPlatform.Databases;
 using SyncnetPlatform.Interfaces.Actors;
 using SyncnetPlatform.Interfaces.Network.Handlers;
 using SyncnetPlatform.Interfaces.Network.Sessions;
 using SyncnetPlatform.Network.Utils;
 using SyncnetPlatform.Protocols.Generated;
 using SyncnetPlatform.Repositories;
-using System.ComponentModel.DataAnnotations;
 using PacketBuilder = SyncnetPlatform.Network.Utils.SyncnetPacketBuilder;
 using System.Threading.Channels;
 using System.Diagnostics;
-using Google.FlatBuffers;
 using Microsoft.Extensions.DependencyInjection;
-using Orleans;
-using Orleans.Runtime;
 using SyncnetPlatform.Actors.Components;
 using SyncnetPlatform.Interfaces.Network.Utils;
-using SyncnetPlatform.Utils;
-using SyncnetPlatform.Utils.Telemetry;
-using System;
-using System.Collections.Generic;
-using System.Threading;
-using System.Threading.Tasks;
 
 namespace SyncnetPlatform.Actors;
 
@@ -54,10 +40,6 @@ public partial class PlayerActor(
     private CancellationTokenSource? _ctsForRunRoutingPackets;
     private Task? _runRoutingPackets;
     private ISendQueueActor? _sendQueueActor = null!;
-    
-    
-    private bool _isPlayerStatsDelegated = false;
-
 
     // Player's properties.
     private int _dbid;
@@ -81,7 +63,7 @@ public partial class PlayerActor(
 
     public async ValueTask SetOnline(bool isOnline)
     {
-        if(isOnline == true )
+        if(isOnline)
         {
             _playerState = await playerModelRepository.GetOrCreate(PlayerId);
             _dbid = _playerState.Id;
@@ -189,22 +171,15 @@ public partial class PlayerActor(
                 break;
         }
     }
-    [OneWay]
-    public async ValueTask OnUpdatePlayerExtendData(byte[] extendData)
+
+    public async ValueTask OnPatchPlayerExtendData(byte[] patchData)
     {
-        if( !_isOnline || _sendQueueActor == null) return; 
-        
-        if(playerCustomBehavior is not null)
-        {
-            _playerState.Extension = DeserializePlayerExtendData(extendData);
-            await _sendQueueActor.Push
-            (
-                PacketBuilder.Build
-                (
-                    new OnPlayRoomUpdatePlayerExtendDataArgs(PlayerId, extendData)
-                )
-            );
-        }
+        if( !_isOnline || _sendQueueActor == null || playerCustomBehavior is null) return;
+        _isDirtyPlayerData = playerCustomBehavior.PatchPlayerExtendData(patchData, _playerState);
+
+        // deliver the data as it is to client.
+        byte[] dataToSend = PacketBuilder.Build(new OnPlayerExtendDataPatchedArgs(patchData));
+        await _sendQueueActor.Push(dataToSend);
     }
 
     [OneWay]
@@ -219,16 +194,6 @@ public partial class PlayerActor(
     {
         if (!_isOnline || _sendQueueActor == null) return;
         await _sendQueueActor.Push(PacketBuilder.Build(new OnPlayerActionToPlayRoomResultArgs(resultType, resultParameters)));
-    }
-
-    public ValueTask<bool> IsDelegatingPlayerStats()
-    {
-        return ValueTask.FromResult(_isPlayerStatsDelegated);
-    }
-
-    private void SetPlayerStatsDelegated(bool isDelegatingNow)
-    {
-        _isPlayerStatsDelegated = isDelegatingNow;
     }
     
     private readonly struct PendingPacket(byte[] data, Activity? queueActivity)

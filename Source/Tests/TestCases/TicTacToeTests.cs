@@ -1,5 +1,7 @@
+using Google.FlatBuffers;
 using Nerdbank.MessagePack;
 using Silo.Player;
+using Silo.TttGame.Models;
 using SyncnetPlatform.Extensions;
 using SyncnetPlatform.Network.Utils;
 using SyncnetPlatform.Protocols.Generated;
@@ -121,8 +123,8 @@ public partial class ABMGS_TestMain
         PacketWrapper packetWrapper;
         
         // Get Player's Guids
-        Guid player1Id = await GetPlayerIdAndAssert(player01);
-        Guid player2Id = await GetPlayerIdAndAssert(player02);
+        (Guid player1Id, int player1WinCount, int player1LoseCount) = await GetPlayerIdAndAssert(player01);
+        (Guid player2Id, int player2WinCount, int player2LoseCount) = await GetPlayerIdAndAssert(player02);
 
         // Player01 creates a play room.
         Guid roomId = await CreatePlayRoom(player01);
@@ -147,13 +149,19 @@ public partial class ABMGS_TestMain
         await PutMarkerOnBoardTest(roomId, player02, player2Id, player01, player1Id, 2, 0);
         await PutMarkerOnBoardTest(roomId, player01, player1Id, player02, player2Id, 2, 2, true, player1Id);
         
+        (Guid player1IdAfter, int player1WinCountAfter, int player1LoseCountAfter) = await GetPlayerIdAndAssert(player01);
+        (Guid player2IdAfter, int player2WinCountAfter, int player2LoseCountAfter) = await GetPlayerIdAndAssert(player02);
+        
+        Assert.Equal(player1WinCount + 1, player1WinCountAfter);
+        Assert.Equal(player2LoseCount + 1, player2LoseCountAfter);
+        
         await CloseAuthoredWebSocket(player01);
         await CloseAuthoredWebSocket(player02);
         await CloseAuthoredWebSocket(playerCannotJoin);
 
     }
     
-    private async Task<Guid> GetPlayerIdAndAssert(ClientWebSocket client)
+    private async Task<(Guid, int, int)> GetPlayerIdAndAssert(ClientWebSocket client)
     {
         var (result, packetWrapper) = await SendAndReceive(client, BuildReqUserInfoPacket());
         Assert.NotEqual(0, result.Count);
@@ -161,7 +169,8 @@ public partial class ABMGS_TestMain
         ResUserInfo playerInfo = packetWrapper.SystemPacketAsResUserInfo();
         Guid playerId = playerInfo.Id.ToGuid();
         Assert.NotEqual(Guid.Empty, playerId);
-        return playerId;
+        TGamePlayerCustomData customData = TGamePlayerCustomData.GetRootAsTGamePlayerCustomData(new ByteBuffer(playerInfo.GetExtendDataArray()));
+        return (playerId, customData.WinCount, customData.LoseCount);
     }
 
     private async Task PutMarkerOnBoardTest(
@@ -197,6 +206,17 @@ public partial class ABMGS_TestMain
             Assert.Equal(Command.GameEnded, onPlayerActionToPlayRoomResultGameEnd01.ActionType);
             TGameNotifyGameEnd onNotifyGameEnd01 = TttGamePacketSerializer.DeserializeGameNotifyGameEnd(onPlayerActionToPlayRoomResultGameEnd01.GetActionParameterResultArray());
             Assert.Equal(expectedWinnerId, new Guid(onNotifyGameEnd01.Winner));
+
+            (result, packetWrapper) = await ReceiveAsync(playerWhoPuts);
+            Assert.NotEqual(0, result.Count);
+            Assert.Equal(SystemPacket.OnPlayerExtendDataPatched, packetWrapper.SystemPacketType);
+            OnPlayerExtendDataPatched onPatch01 = packetWrapper.SystemPacketAsOnPlayerExtendDataPatched();
+            TGamePlayerExtendDataPatchset patchSet01 =
+                TGamePlayerExtendDataPatchset.GetRootAsTGamePlayerExtendDataPatchset(
+                    new ByteBuffer(onPatch01.GetPatchedPlayerDataArray()));
+            Assert.Equal(1, patchSet01.PatchInfoLength);
+            Assert.Equal(TttGamePlayerDataExtendDefinition.WinCount, patchSet01.PatchInfo(0)!.Value.IncreaseField);
+            Assert.Equal(1, patchSet01.PatchInfo(0)!.Value.IncreaseAmount);
         }
 
         (result, packetWrapper) = await ReceiveAsync(playerWhoPuts);
@@ -225,6 +245,16 @@ public partial class ABMGS_TestMain
             Assert.Equal(Command.GameEnded, onPlayerActionToPlayRoomResultGameEnd02.ActionType);
             TGameNotifyGameEnd onNotifyGameEnd = TttGamePacketSerializer.DeserializeGameNotifyGameEnd(onPlayerActionToPlayRoomResultGameEnd02.GetActionParameterResultArray());
             Assert.Equal(expectedWinnerId, new Guid(onNotifyGameEnd.Winner));
+            
+            (result, packetWrapper) = await ReceiveAsync(playerOpponent);
+            Assert.NotEqual(0, result.Count);
+            Assert.Equal(SystemPacket.OnPlayerExtendDataPatched, packetWrapper.SystemPacketType);
+            OnPlayerExtendDataPatched onPatch02 = packetWrapper.SystemPacketAsOnPlayerExtendDataPatched(); 
+            TGamePlayerExtendDataPatchset patchSet02 = TGamePlayerExtendDataPatchset.GetRootAsTGamePlayerExtendDataPatchset(
+                    new ByteBuffer(onPatch02.GetPatchedPlayerDataArray()));
+            Assert.Equal(1, patchSet02.PatchInfoLength);
+            Assert.Equal(TttGamePlayerDataExtendDefinition.LoseCount, patchSet02.PatchInfo(0)!.Value.IncreaseField);
+            Assert.Equal(1, patchSet02.PatchInfo(0)!.Value.IncreaseAmount);
         }
     }
 }

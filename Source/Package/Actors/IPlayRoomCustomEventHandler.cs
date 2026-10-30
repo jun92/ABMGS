@@ -5,9 +5,16 @@ using System.Threading.Tasks;
 
 namespace SyncnetPlatform.Actors;
 
-public record PlayerActionResult(Dictionary<Guid, byte[]> PlayerUpdatedStats);
+//public record PlayerActionResult(Dictionary<Guid, byte[]> PlayerUpdatedStats);
+
+public record PatchPlayerExtendDataRequest(Guid PlayerId, string PatchRequestType, byte[] PatchData);
+// public record PlayerActionResult(PatchPlayerExtendDataRequest[] PatchPlayerExtendDataRequests);
 
 public record PlayRoomActionResult(byte[] PlayRoomUpdatedState);
+
+[GenerateSerializer] public record PlayerExtendDataPatch(Guid PlayerId, byte[] PatchSet);
+[GenerateSerializer] public record PlayerExtendDataPatches(List<PlayerExtendDataPatch> PlayerExtendDataPatchSets);
+
 
 public interface IPlayRoomCustomEventHandler
 {
@@ -28,6 +35,6 @@ public interface IPlayRoomCustomEventHandler
     /// PlayerActionResult: if not null, player extend data will be updated with this and database too.
     /// PlayRoomActionResult: if not null, play room's states are serialized and broadcast to all players in the playroom.
     /// </returns>
-    Task<(PlayerActionResult?, PlayRoomActionResult?)> ReqPlayerActionToPlayRoom(Guid playerId, string actionType, byte[] actionParameter, IPlayRoomSendBuffer sendBuffer);
+    Task<(PlayerExtendDataPatches?, PlayRoomActionResult?)> ReqPlayerActionToPlayRoom(Guid playerId, string actionType, byte[] actionParameter, IPlayRoomSendBuffer sendBuffer);
     Task OnTimer(float delta);
 }

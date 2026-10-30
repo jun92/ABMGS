@@ -1,4 +1,5 @@
 using Google.FlatBuffers;
+using Silo.Player;
 using Silo.TestPackets;
 using SyncnetPlatform.Actors;
 using SyncnetPlatform.Databases;
@@ -10,6 +11,16 @@ public class MyPlayerBehavior : IPlayerCustomBehavior
         return Task.CompletedTask;
     }
 
+    public bool UpdatePlayerExtendDataByPlayRoomResult(string playRoomResultType, byte[] updatedData, PlayerState playerState)
+    {
+        throw new NotImplementedException();
+    }
+
+    public bool PatchPlayerExtendData(byte[] patchData, PlayerState playerState)
+    {
+        throw new NotImplementedException();
+    }
+
     public void OnCreatePlayRoom(PlayerState playerState, Guid playRoomId, byte[]? roomState)
     {
         throw new NotImplementedException();
@@ -19,14 +30,18 @@ public class MyPlayerBehavior : IPlayerCustomBehavior
     {
     }
 
+    public void OnLeavePlayRoom(PlayerState playerState, Guid playRoomId)
+    {
+    }
+
     public byte[] Serialize(IReadOnlyDictionary<string, object?> playerState)
     {
-        throw new NotImplementedException();
+        return [];
     }
 
     public IPlayerDataExtend GetPlayerCustomState()
     {
-        throw new NotImplementedException();
+        return new TttGamePlayerExtendData();
     }
 
     public Task<bool> OnLoginAsync(PlayerState playerData, CancellationToken? cancellationToken = null)

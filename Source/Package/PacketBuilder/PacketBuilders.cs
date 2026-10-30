@@ -280,18 +280,18 @@ internal class OnPlayRoomUpdatePacketBuilder : PacketBABuilder<OnPlayRoomStateUp
     }
 }
 
-internal class OnPlayRoomUpdatePlayerExtendDataPacketBuilder : PacketBABuilder<OnPlayRoomUpdatePlayerExtendDataArgs>
-{
-    public override byte[] Build(OnPlayRoomUpdatePlayerExtendDataArgs args)
-    {
-        var builder = CreateBuilder();
-        VectorOffset updatedPlayerExtendData = OnPlayRoomUpdatePlayerExtendData.CreateUpdatedPlayerExtendDataVectorBlock(builder, args.UpdatePlayerExtendData??[]);
-        OnPlayRoomUpdatePlayerExtendData.StartOnPlayRoomUpdatePlayerExtendData(builder);
-        OnPlayRoomUpdatePlayerExtendData.AddPlayerId(builder, args.PlayerId.ToGuidType(builder));
-        OnPlayRoomUpdatePlayerExtendData.AddUpdatedPlayerExtendData(builder, updatedPlayerExtendData);
-        return Wrap(builder, SystemPacket.OnPlayRoomUpdatePlayerExtendData, OnPlayRoomUpdatePlayerExtendData.EndOnPlayRoomUpdatePlayerExtendData(builder).Value);
-    }
-}
+// internal class OnPlayRoomUpdatePlayerExtendDataPacketBuilder : PacketBABuilder<OnPlayRoomUpdatePlayerExtendDataArgs>
+// {
+//     public override byte[] Build(OnPlayRoomUpdatePlayerExtendDataArgs args)
+//     {
+//         var builder = CreateBuilder();
+//         VectorOffset updatedPlayerExtendData = OnPlayRoomUpdatePlayerExtendData.CreateUpdatedPlayerExtendDataVectorBlock(builder, args.UpdatePlayerExtendData??[]);
+//         OnPlayRoomUpdatePlayerExtendData.StartOnPlayRoomUpdatePlayerExtendData(builder);
+//         OnPlayRoomUpdatePlayerExtendData.AddPlayerId(builder, args.PlayerId.ToGuidType(builder));
+//         OnPlayRoomUpdatePlayerExtendData.AddUpdatedPlayerExtendData(builder, updatedPlayerExtendData);
+//         return Wrap(builder, SystemPacket.OnPlayRoomUpdatePlayerExtendData, OnPlayRoomUpdatePlayerExtendData.EndOnPlayRoomUpdatePlayerExtendData(builder).Value);
+//     }
+// }
 
 internal class ReqPlayerActionToPlayRoomPacketBuilder : PacketBABuilder<ReqPlayerActionToPlayRoomArgs>
 {
@@ -373,43 +373,43 @@ internal class OnPlayerLeaveRoomPacketBuilder : PacketBABuilder<OnPlayerLeaveRoo
     }
 }
 
-internal class ReqBroadcastRoomPacketBuilder : PacketBABuilder<ReqBroadcastRoomArgs>
-{
-    public override byte[] Build(ReqBroadcastRoomArgs args)
-    {
-        var builder = CreateBuilder();
+// internal class ReqBroadcastRoomPacketBuilder : PacketBABuilder<ReqBroadcastRoomArgs>
+// {
+//     public override byte[] Build(ReqBroadcastRoomArgs args)
+//     {
+//         var builder = CreateBuilder();
+//
+//         Offset<GuidType> roomId = args.roomId.ToGuidType(builder);
+//
+//         ReqBroadcastRoom.StartReqBroadcastRoom(builder);
+//         ReqBroadcastRoom.AddRoomId(builder, roomId);
+//         ReqBroadcastRoom.AddFrom(builder, args.from.ToGuidType(builder));
+//         ReqBroadcastRoom.AddMessage(builder, builder.CreateString(args.message));
+//
+//         return Wrap(builder, SystemPacket.ReqBroadcastRoom, ReqBroadcastRoom.EndReqBroadcastRoom(builder).Value);
+//     }
+// }
 
-        Offset<GuidType> roomId = args.roomId.ToGuidType(builder);
+// internal class ResBroadcastRoomPacketBuilder : PacketBABuilder<ResBroadcastRoomArgs>
+// {
+//     public override byte[] Build(ResBroadcastRoomArgs args)
+//     {
+//         var builder = CreateBuilder();
+//
+//         return Wrap(builder,
+//             SystemPacket.ResBroadcastRoom,
+//             ResBroadcastRoom.CreateResBroadcastRoom(builder, args.result).Value);
+//     }
+// }
 
-        ReqBroadcastRoom.StartReqBroadcastRoom(builder);
-        ReqBroadcastRoom.AddRoomId(builder, roomId);
-        ReqBroadcastRoom.AddFrom(builder, args.from.ToGuidType(builder));
-        ReqBroadcastRoom.AddMessage(builder, builder.CreateString(args.message));
-
-        return Wrap(builder, SystemPacket.ReqBroadcastRoom, ReqBroadcastRoom.EndReqBroadcastRoom(builder).Value);
-    }
-}
-
-internal class ResBroadcastRoomPacketBuilder : PacketBABuilder<ResBroadcastRoomArgs>
-{
-    public override byte[] Build(ResBroadcastRoomArgs args)
-    {
-        var builder = CreateBuilder();
-
-        return Wrap(builder,
-            SystemPacket.ResBroadcastRoom,
-            ResBroadcastRoom.CreateResBroadcastRoom(builder, args.result).Value);
-    }
-}
-
-internal class BroadcastRoomPacketBuilder : PacketBABuilder<BroadcastRoomArgs>
-{
-    public override byte[] Build(BroadcastRoomArgs args)
-    {
-        var builder = CreateBuilder();
-        BroadcastRoom.StartBroadcastRoom(builder);
-        BroadcastRoom.AddFrom(builder, args.from.ToGuidType(builder));
-        BroadcastRoom.AddMessage(builder, builder.CreateString(args.message));
-        return Wrap(builder, SystemPacket.BroadcastRoom, BroadcastRoom.EndBroadcastRoom(builder).Value);
-    }
-}
+// internal class BroadcastRoomPacketBuilder : PacketBABuilder<BroadcastRoomArgs>
+// {
+//     public override byte[] Build(BroadcastRoomArgs args)
+//     {
+//         var builder = CreateBuilder();
+//         BroadcastRoom.StartBroadcastRoom(builder);
+//         BroadcastRoom.AddFrom(builder, args.from.ToGuidType(builder));
+//         BroadcastRoom.AddMessage(builder, builder.CreateString(args.message));
+//         return Wrap(builder, SystemPacket.BroadcastRoom, BroadcastRoom.EndBroadcastRoom(builder).Value);
+//     }
+// }

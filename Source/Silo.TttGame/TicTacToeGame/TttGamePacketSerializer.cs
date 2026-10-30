@@ -85,4 +85,25 @@ public class TttGamePacketSerializer
     
     public static TGameNotifyGameEnd DeserializeGameNotifyGameEnd(byte[] parameter) => TGameNotifyGameEnd.GetRootAsTGameNotifyGameEnd(new ByteBuffer(parameter));
 
+    public static byte[] SerializePlayerExtendPatch(List<(string,int)> updated)
+    {
+        FlatBufferBuilder builder = new(1024);
+        
+        Offset<TGamePlayerExtendDataPatchParam>[] patchOffsets = new Offset<TGamePlayerExtendDataPatchParam>[updated.Count];
+        for(int i = 0; i < updated.Count; i++)
+        {
+            StringOffset fieldOffset = builder.CreateString(updated[i].Item1);
+            TGamePlayerExtendDataPatchParam.StartTGamePlayerExtendDataPatchParam(builder);
+            TGamePlayerExtendDataPatchParam.AddIncreaseField(builder, fieldOffset);
+            TGamePlayerExtendDataPatchParam.AddIncreaseAmount(builder, updated[i].Item2);
+            Offset<TGamePlayerExtendDataPatchParam> patchVar = TGamePlayerExtendDataPatchParam.EndTGamePlayerExtendDataPatchParam(builder);
+            patchOffsets[i] = patchVar;
+        }
+        VectorOffset patchInfoVectorOffset = TGamePlayerExtendDataPatchset.CreatePatchInfoVector(builder, patchOffsets);
+        TGamePlayerExtendDataPatchset.StartTGamePlayerExtendDataPatchset(builder);
+        TGamePlayerExtendDataPatchset.AddPatchInfo(builder, patchInfoVectorOffset);
+        Offset<TGamePlayerExtendDataPatchset> offset = TGamePlayerExtendDataPatchset.EndTGamePlayerExtendDataPatchset(builder);
+        builder.Finish(offset.Value);
+        return builder.SizedByteArray();
+    }
 }
