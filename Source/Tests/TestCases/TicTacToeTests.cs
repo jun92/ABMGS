@@ -123,8 +123,8 @@ public partial class ABMGS_TestMain
         PacketWrapper packetWrapper;
         
         // Get Player's Guids
-        Guid player1Id = await GetPlayerIdAndAssert(player01);
-        Guid player2Id = await GetPlayerIdAndAssert(player02);
+        (Guid player1Id, int player1WinCount, int player1LoseCount) = await GetPlayerIdAndAssert(player01);
+        (Guid player2Id, int player2WinCount, int player2LoseCount) = await GetPlayerIdAndAssert(player02);
 
         // Player01 creates a play room.
         Guid roomId = await CreatePlayRoom(player01);
@@ -149,13 +149,19 @@ public partial class ABMGS_TestMain
         await PutMarkerOnBoardTest(roomId, player02, player2Id, player01, player1Id, 2, 0);
         await PutMarkerOnBoardTest(roomId, player01, player1Id, player02, player2Id, 2, 2, true, player1Id);
         
+        (Guid player1IdAfter, int player1WinCountAfter, int player1LoseCountAfter) = await GetPlayerIdAndAssert(player01);
+        (Guid player2IdAfter, int player2WinCountAfter, int player2LoseCountAfter) = await GetPlayerIdAndAssert(player02);
+        
+        Assert.Equal(player1WinCount + 1, player1WinCountAfter);
+        Assert.Equal(player2LoseCount + 1, player2LoseCountAfter);
+        
         await CloseAuthoredWebSocket(player01);
         await CloseAuthoredWebSocket(player02);
         await CloseAuthoredWebSocket(playerCannotJoin);
 
     }
     
-    private async Task<Guid> GetPlayerIdAndAssert(ClientWebSocket client)
+    private async Task<(Guid, int, int)> GetPlayerIdAndAssert(ClientWebSocket client)
     {
         var (result, packetWrapper) = await SendAndReceive(client, BuildReqUserInfoPacket());
         Assert.NotEqual(0, result.Count);
@@ -163,7 +169,8 @@ public partial class ABMGS_TestMain
         ResUserInfo playerInfo = packetWrapper.SystemPacketAsResUserInfo();
         Guid playerId = playerInfo.Id.ToGuid();
         Assert.NotEqual(Guid.Empty, playerId);
-        return playerId;
+        TGamePlayerCustomData customData = TGamePlayerCustomData.GetRootAsTGamePlayerCustomData(new ByteBuffer(playerInfo.GetExtendDataArray()));
+        return (playerId, customData.WinCount, customData.LoseCount);
     }
 
     private async Task PutMarkerOnBoardTest(
