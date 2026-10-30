@@ -176,10 +176,10 @@ public partial class PlayerActor(
     {
         if( !_isOnline || _sendQueueActor == null || playerCustomBehavior is null) return;
         _isDirtyPlayerData = playerCustomBehavior.PatchPlayerExtendData(patchData, _playerState);
-        
-        
-        
-        
+
+        // deliver the data as it is to client.
+        byte[] dataToSend = PacketBuilder.Build(new OnPlayerExtendDataPatchedArgs(patchData));
+        await _sendQueueActor.Push(dataToSend);
     }
 
     [OneWay]
