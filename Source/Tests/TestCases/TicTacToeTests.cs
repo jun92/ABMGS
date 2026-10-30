@@ -1,5 +1,7 @@
+using Google.FlatBuffers;
 using Nerdbank.MessagePack;
 using Silo.Player;
+using Silo.TttGame.Models;
 using SyncnetPlatform.Extensions;
 using SyncnetPlatform.Network.Utils;
 using SyncnetPlatform.Protocols.Generated;
@@ -197,6 +199,17 @@ public partial class ABMGS_TestMain
             Assert.Equal(Command.GameEnded, onPlayerActionToPlayRoomResultGameEnd01.ActionType);
             TGameNotifyGameEnd onNotifyGameEnd01 = TttGamePacketSerializer.DeserializeGameNotifyGameEnd(onPlayerActionToPlayRoomResultGameEnd01.GetActionParameterResultArray());
             Assert.Equal(expectedWinnerId, new Guid(onNotifyGameEnd01.Winner));
+
+            (result, packetWrapper) = await ReceiveAsync(playerWhoPuts);
+            Assert.NotEqual(0, result.Count);
+            Assert.Equal(SystemPacket.OnPlayerExtendDataPatched, packetWrapper.SystemPacketType);
+            OnPlayerExtendDataPatched onPatch01 = packetWrapper.SystemPacketAsOnPlayerExtendDataPatched();
+            TGamePlayerExtendDataPatchset patchSet01 =
+                TGamePlayerExtendDataPatchset.GetRootAsTGamePlayerExtendDataPatchset(
+                    new ByteBuffer(onPatch01.GetPatchedPlayerDataArray()));
+            Assert.Equal(1, patchSet01.PatchInfoLength);
+            Assert.Equal(TttGamePlayerDataExtendDefinition.WinCount, patchSet01.PatchInfo(0)!.Value.IncreaseField);
+            Assert.Equal(1, patchSet01.PatchInfo(0)!.Value.IncreaseAmount);
         }
 
         (result, packetWrapper) = await ReceiveAsync(playerWhoPuts);
@@ -225,6 +238,16 @@ public partial class ABMGS_TestMain
             Assert.Equal(Command.GameEnded, onPlayerActionToPlayRoomResultGameEnd02.ActionType);
             TGameNotifyGameEnd onNotifyGameEnd = TttGamePacketSerializer.DeserializeGameNotifyGameEnd(onPlayerActionToPlayRoomResultGameEnd02.GetActionParameterResultArray());
             Assert.Equal(expectedWinnerId, new Guid(onNotifyGameEnd.Winner));
+            
+            (result, packetWrapper) = await ReceiveAsync(playerOpponent);
+            Assert.NotEqual(0, result.Count);
+            Assert.Equal(SystemPacket.OnPlayerExtendDataPatched, packetWrapper.SystemPacketType);
+            OnPlayerExtendDataPatched onPatch02 = packetWrapper.SystemPacketAsOnPlayerExtendDataPatched(); 
+            TGamePlayerExtendDataPatchset patchSet02 = TGamePlayerExtendDataPatchset.GetRootAsTGamePlayerExtendDataPatchset(
+                    new ByteBuffer(onPatch02.GetPatchedPlayerDataArray()));
+            Assert.Equal(1, patchSet02.PatchInfoLength);
+            Assert.Equal(TttGamePlayerDataExtendDefinition.LoseCount, patchSet02.PatchInfo(0)!.Value.IncreaseField);
+            Assert.Equal(1, patchSet02.PatchInfo(0)!.Value.IncreaseAmount);
         }
     }
 }
