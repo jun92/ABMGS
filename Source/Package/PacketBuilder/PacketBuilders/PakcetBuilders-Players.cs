@@ -55,3 +55,16 @@ internal class OnDirectDeliveryDataPacketBuilder : PacketBABuilder<OnDirectDeliv
             OnDirectDeliveryData.EndOnDirectDeliveryData(builder).Value);
     }
 }
+
+internal class OnPlayerExtendDataPatchedPacketBuilder : PacketBABuilder<OnPlayerExtendDataPatchedArgs>
+{
+    public override byte[] Build(OnPlayerExtendDataPatchedArgs args)
+    {
+        var builder = CreateBuilder();
+        VectorOffset dataOffset =
+            OnPlayerExtendDataPatched.CreatePatchedPlayerDataVector(builder, args.PatchedPlayerData);
+        OnPlayerExtendDataPatched.StartOnPlayerExtendDataPatched(builder);
+        OnPlayerExtendDataPatched.AddPatchedPlayerData(builder, dataOffset);
+        return Wrap(builder, SystemPacket.OnPlayerExtendDataPatched, OnPlayerExtendDataPatched.EndOnPlayerExtendDataPatched(builder).Value);
+    }
+}

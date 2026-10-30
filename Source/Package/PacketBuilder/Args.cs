@@ -41,6 +41,8 @@ namespace SyncnetPlatform.Network.Utils;
 [GenerateSerializer] public record ResLeaveRoomArgs(PacketErrorCodes result) : IPacketBuildArgs;
 [GenerateSerializer] public record OnPlayerLeaveRoomArgs(Guid roomId, Guid playerId, string playerName): IPacketBuildArgs;
 
+[GenerateSerializer] public record OnPlayerExtendDataPatchedArgs(byte[] PatchedPlayerData) : IPacketBuildArgs;
+
 // [GenerateSerializer] public record ReqBroadcastRoomArgs(Guid roomId, Guid from, string message) : IPacketBuildArgs;
 // [GenerateSerializer] public record ResBroadcastRoomArgs(PacketErrorCodes result) : IPacketBuildArgs;
 // [GenerateSerializer] public record BroadcastRoomArgs(Guid from, string message) : IPacketBuildArgs;

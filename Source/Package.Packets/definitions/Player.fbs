@@ -50,3 +50,8 @@ table OnDirectDeliveryData {
     data: string;
     data_type: DirectDeliveryDataType;
 } 
+
+// 게임룸 플레이를 통해서 확장 사용자 정보가 업데이트 되었을때 알림. 자체 해석기로 해석해야함.
+table OnPlayerExtendDataPatched {
+    patched_player_data: [ubyte];
+}

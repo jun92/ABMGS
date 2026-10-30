@@ -16,6 +16,7 @@ union SystemPacket {
     ReqDirectDeliveryData,
     ResDirectDeliveryData,
     OnDirectDeliveryData,
+    OnPlayerExtendDataPatched,
     ReqCreateRoom,
     ResCreateRoom,
     ReqJoinRoom,
