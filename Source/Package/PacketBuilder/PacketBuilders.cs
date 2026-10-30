@@ -127,7 +127,7 @@ internal class ResUserActionForUpdatePlayerExtendDataPacketBuilder : PacketBABui
     {
         var builder = CreateBuilder();
         StringOffset resultOffset = builder.CreateString(args.Message);
-        VectorOffset playerCustomVectorOffset = ResUserActionForUpdatePlayerExtendData.CreateExtendDataVector(builder, args.updatedPlayerExtendData);
+        VectorOffset playerCustomVectorOffset = ResUserActionForUpdatePlayerExtendData.CreateExtendDataVector(builder, args.UpdatedPlayerExtendData);
 
         ResUserActionForUpdatePlayerExtendData.StartResUserActionForUpdatePlayerExtendData(builder);
         ResUserActionForUpdatePlayerExtendData.AddResult(builder, args.Result);
@@ -145,13 +145,13 @@ internal class ReqCreateRoomPacketBuilder : PacketBABuilder<ReqCreateRoomArgs>
     public override byte[] Build(ReqCreateRoomArgs args)
     {
         var builder = CreateBuilder();
-        StringOffset roomName = builder.CreateString(args.name);
-        StringOffset roomPassword = builder.CreateString(args.password);
+        StringOffset roomName = builder.CreateString(args.Name);
+        StringOffset roomPassword = builder.CreateString(args.Password);
 
         ReqCreateRoom.StartReqCreateRoom(builder);
         ReqCreateRoom.AddName(builder, roomName);
-        ReqCreateRoom.AddPrivate(builder, args.isPrivate);
-        ReqCreateRoom.AddMaxCount(builder, args.maxCount);
+        ReqCreateRoom.AddPrivate(builder, args.IsPrivate);
+        ReqCreateRoom.AddMaxCount(builder, args.MaxCount);
         ReqCreateRoom.AddPassword(builder, roomPassword);
 
         return Wrap(builder, SystemPacket.ReqCreateRoom, ReqCreateRoom.EndReqCreateRoom(builder).Value);
@@ -166,8 +166,8 @@ internal class ResCreateRoomPacketBuilder : PacketBABuilder<ResCreateRoomArgs>
 
         VectorOffset roomState = ResCreateRoom.CreateRoomStateVector(builder, args.RoomState ?? Array.Empty<byte>());
         ResCreateRoom.StartResCreateRoom(builder);
-        ResCreateRoom.AddResult(builder, args.result);
-        ResCreateRoom.AddRoomId(builder, args.roomId.ToGuidType(builder));
+        ResCreateRoom.AddResult(builder, args.Result);
+        ResCreateRoom.AddRoomId(builder, args.RoomId.ToGuidType(builder));
         ResCreateRoom.AddRoomState(builder, roomState);
         return Wrap(builder, SystemPacket.ResCreateRoom, ResCreateRoom.EndResCreateRoom(builder).Value);
     }
@@ -179,10 +179,10 @@ internal class ReqJoinRoomPacketBuilder : PacketBABuilder<ReqJoinRoomArgs>
     {
         var builder = CreateBuilder();
         
-        StringOffset roomPassword = builder.CreateString(args.password);
+        StringOffset roomPassword = builder.CreateString(args.Password);
         
         ReqJoinRoom.StartReqJoinRoom(builder);
-        ReqJoinRoom.AddRoomId(builder, args.roomId.ToGuidType(builder));
+        ReqJoinRoom.AddRoomId(builder, args.RoomId.ToGuidType(builder));
         ReqJoinRoom.AddPassword(builder, roomPassword);
         return Wrap(builder, SystemPacket.ReqJoinRoom, ReqJoinRoom.EndReqJoinRoom(builder).Value);
     }
@@ -193,9 +193,9 @@ internal class ResJoinRoomPacketBuilder : PacketBABuilder<ResJoinRoomArgs>
     public override byte[] Build(ResJoinRoomArgs args)
     {
         var builder = CreateBuilder();
-        VectorOffset roomStateOffset = ResJoinRoom.CreateRoomStateVector(builder, args.roomState);
+        VectorOffset roomStateOffset = ResJoinRoom.CreateRoomStateVector(builder, args.RoomState);
         ResJoinRoom.StartResJoinRoom(builder);
-        ResJoinRoom.AddResult(builder, args.result);
+        ResJoinRoom.AddResult(builder, args.Result);
         ResJoinRoom.AddAppErrorCode(builder, args.AppErrorCode);
         ResJoinRoom.AddRoomState(builder, roomStateOffset);
         
@@ -211,12 +211,12 @@ internal class OnPlayerJoinRoomPacketBuilder : PacketBABuilder<OnPlayerJoinRoomA
     public override byte[] Build(OnPlayerJoinRoomArgs args)
     {
         var builder = CreateBuilder();
-        StringOffset playerName = builder.CreateString(args.playerName);
+        StringOffset playerName = builder.CreateString(args.PlayerName);
         VectorOffset playerCustomData = OnPlayerJoinRoom.CreateJoinerMetadataVector(builder, args.PlayerMetadata ?? []);
         
         OnPlayerJoinRoom.StartOnPlayerJoinRoom(builder);
-        OnPlayerJoinRoom.AddRoomId(builder, args.roomId.ToGuidType(builder));
-        OnPlayerJoinRoom.AddJoinerId(builder, args.playerId.ToGuidType(builder));
+        OnPlayerJoinRoom.AddRoomId(builder, args.RoomId.ToGuidType(builder));
+        OnPlayerJoinRoom.AddJoinerId(builder, args.PlayerId.ToGuidType(builder));
         OnPlayerJoinRoom.AddJoinerName(builder, playerName);
         OnPlayerJoinRoom.AddJoinerMetadata(builder, playerCustomData);
 
@@ -233,7 +233,7 @@ internal class ReqPlayerListInRoomPacketBuilder : PacketBABuilder<ReqPlayerListI
     {
         var builder = CreateBuilder();
         ReqPlayerListInRoom.StartReqPlayerListInRoom(builder);
-        ReqPlayerListInRoom.AddRoomId(builder, args.roomId.ToGuidType(builder));
+        ReqPlayerListInRoom.AddRoomId(builder, args.RoomId.ToGuidType(builder));
         return Wrap(builder, SystemPacket.ReqPlayerListInRoom, ReqPlayerListInRoom.EndReqPlayerListInRoom(builder).Value);
     }
 }
@@ -244,13 +244,13 @@ internal class ResPlayerListInRoomPacketBuilder : PacketBABuilder<ResPlayerListI
     {
         var builder = CreateBuilder();
         List<Offset<PlayerInfoInRoom>> offset = new ();
-        foreach(var i in args.playerInfo)
+        foreach(var i in args.PlayerInfo)
         {
-            StringOffset PlayerName = builder.CreateString(i.playerName);
+            StringOffset PlayerName = builder.CreateString(i.PlayerName);
             VectorOffset PlayerExtendData = PlayerInfoInRoom.CreateExtendDataVector(builder, i.PlayerExtendData);
 
             PlayerInfoInRoom.StartPlayerInfoInRoom(builder);
-            PlayerInfoInRoom.AddId(builder, i.playerId.ToGuidType(builder));
+            PlayerInfoInRoom.AddId(builder, i.PlayerId.ToGuidType(builder));
             PlayerInfoInRoom.AddName(builder, PlayerName);
             PlayerInfoInRoom.AddExtendData(builder, PlayerExtendData);
             offset.Add(PlayerInfoInRoom.EndPlayerInfoInRoom(builder));
@@ -259,7 +259,7 @@ internal class ResPlayerListInRoomPacketBuilder : PacketBABuilder<ResPlayerListI
 
 
         ResPlayerListInRoom.StartResPlayerListInRoom(builder);
-        ResPlayerListInRoom.AddRoomId(builder, args.roomId.ToGuidType(builder));
+        ResPlayerListInRoom.AddRoomId(builder, args.RoomId.ToGuidType(builder));
         ResPlayerListInRoom.AddMembers(builder, members);
 
         return Wrap(builder, SystemPacket.ResPlayerListInRoom, ResPlayerListInRoom.EndResPlayerListInRoom(builder).Value);
@@ -314,8 +314,8 @@ internal class ResPlayerActionToPlayRoomPacketBuilder : PacketBABuilder<ResPlaye
     {
         var builder = CreateBuilder();
         ResPlayerActionToPlayRoom.StartResPlayerActionToPlayRoom(builder);
-        ResPlayerActionToPlayRoom.AddResult(builder, args.result);
-        ResPlayerActionToPlayRoom.AddAppErrorCode(builder, args.app_error_code);
+        ResPlayerActionToPlayRoom.AddResult(builder, args.Result);
+        ResPlayerActionToPlayRoom.AddAppErrorCode(builder, args.AppErrorCode);
         return Wrap(builder, SystemPacket.ResPlayerActionToPlayRoom, ResPlayerActionToPlayRoom.EndResPlayerActionToPlayRoom(builder).Value);
     }
 }
@@ -341,7 +341,7 @@ internal class ReqLeaveRoomPacketBuilder : PacketBABuilder<ReqLeaveRoomArgs>
     {
         FlatBufferBuilder builder = CreateBuilder();
         ReqLeaveRoom.StartReqLeaveRoom(builder);
-        ReqLeaveRoom.AddRoomId(builder, args.roomId.ToGuidType(builder));
+        ReqLeaveRoom.AddRoomId(builder, args.RoomId.ToGuidType(builder));
         return Wrap(builder, SystemPacket.ReqLeaveRoom, ReqLeaveRoom.EndReqLeaveRoom(builder).Value);
     }
 }
@@ -354,7 +354,7 @@ internal class ResLeaveRoomPacketBuilder : PacketBABuilder<ResLeaveRoomArgs>
         return Wrap(
             builder, 
             SystemPacket.ResLeaveRoom, 
-            ResLeaveRoom.CreateResLeaveRoom(builder, args.result).Value);
+            ResLeaveRoom.CreateResLeaveRoom(builder, args.Result).Value);
     }
 }
 
@@ -363,10 +363,10 @@ internal class OnPlayerLeaveRoomPacketBuilder : PacketBABuilder<OnPlayerLeaveRoo
     public override byte[] Build(OnPlayerLeaveRoomArgs args)
     {
         var builder = CreateBuilder();
-        StringOffset leaverName = builder.CreateString(args.playerName);
+        StringOffset leaverName = builder.CreateString(args.PlayerName);
         OnPlayerLeaveRoom.StartOnPlayerLeaveRoom(builder);
-        OnPlayerLeaveRoom.AddRoomId(builder, args.roomId.ToGuidType(builder));
-        OnPlayerLeaveRoom.AddPlayerId(builder, args.playerId.ToGuidType(builder));
+        OnPlayerLeaveRoom.AddRoomId(builder, args.RoomId.ToGuidType(builder));
+        OnPlayerLeaveRoom.AddPlayerId(builder, args.PlayerId.ToGuidType(builder));
         OnPlayerLeaveRoom.AddName(builder, leaverName);
 
         return Wrap(builder, SystemPacket.OnPlayerLeaveRoom, OnPlayerLeaveRoom.EndOnPlayerLeaveRoom(builder).Value);
