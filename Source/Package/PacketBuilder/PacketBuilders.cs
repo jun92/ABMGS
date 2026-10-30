@@ -10,10 +10,10 @@ namespace SyncnetPlatform.Network.Utils;
 
 public abstract class PacketBABuilder<ArgsType> : IPacketByteArrayBuilder<ArgsType> where ArgsType : IPacketBuildArgs
 {
-    internal FlatBufferBuilder CreateBuilder() => new (4096);
+    internal static FlatBufferBuilder CreateBuilder(int size = 4096) => new (size);
     public abstract byte[] Build(ArgsType args);
 
-    public byte[] Wrap(FlatBufferBuilder builder, SystemPacket packetType, int offsetValue)
+    protected byte[] Wrap(FlatBufferBuilder builder, SystemPacket packetType, int offsetValue)
     {
         Offset<PacketWrapper> packetWrapperOffset = PacketWrapper.CreatePacketWrapper(
             builder,
