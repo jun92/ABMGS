@@ -4,7 +4,7 @@ using OpenTelemetry.Exporter;
 using SyncnetPlatform.ApplicationBuilder;
 
 
-var builder = SyncnetApplicationBuilder.CreateFrontBuilder(args);
+SyncnetFrontApplicationBuilder builder = SyncnetApplicationBuilder.CreateFrontBuilder(args);
 
 builder.ConfigureFront(options =>
 {
@@ -35,6 +35,5 @@ builder.ConfigureFront(options =>
     }
 });
 
-var SyncnetFrontApp = builder.Build();
-
-await SyncnetFrontApp.RunAsync();
+SyncnetFrontApplication syncnetFrontApp = builder.Build();
+await syncnetFrontApp.RunAsync();
