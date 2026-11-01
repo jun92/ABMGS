@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Logging;
+using Polly.CircuitBreaker;
 using SyncnetPlatform.Authentication.GooglePlay;
 using SyncnetPlatform.Authentication.SyncnetAuthProvider;
 using System;
@@ -66,6 +67,8 @@ public class AuthController : ControllerBase
                 case SupportedPlatformType.Guest:
                     syncnetPlatformId = await _authenticationService.GetPlayerIdByGuest(identifier);
                     break;
+                default:
+                    return BadRequest($"unsupported platform type - {platformType} ");
             }
             return Ok(_syncnetJwtAuthenticationService.IssueNewToken(syncnetPlatformId.ToString(), supportedPlatformType.ToString()));
         }
