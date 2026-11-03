@@ -60,23 +60,30 @@ public partial class PlayerActor
     [PacketHandler(typeof(ReqPlayerListInRoom))]
     public async Task HandleReqPlayerListInRoom(ReqPlayerListInRoom request)
     {
-        if (!_isOnline || _playRoomSession is null) return;
+        if (!IsActiveActor()) return;
+        if (!IsPlayRoomInitialized()) return;
 
         Guid roomId = request.RoomId.ToGuid();
         List<PlayRoomMember> players = await _playRoomSession!.GetPlayerListInPlayRoom(roomId);
+        ResPlayerListInRoomArgs resPlayerListInRoomArgs = new(
+            roomId,
+            [.. players.Select(s => 
+                new PlayerInfoInRoomArgs(
+                    s.PlayerId, 
+                    s.PlayerName, 
+                    s.PlayerExtendData ??[]
+                    )
+            )]);
+        SendableType dataToSend = SyncnetPacketBuilder.Build(resPlayerListInRoomArgs);
 
-        await _sendQueueActor!.Push(SyncnetPacketBuilder.Build<ResPlayerListInRoomArgs>(
-            new ResPlayerListInRoomArgs(
-                roomId, 
-                [.. players.Select(s => new PlayerInfoInRoomArgs(s.PlayerId, s.PlayerName, s.PlayerExtendData ??
-                    []))]
-               )));
+        await _sendQueueActor.Push(dataToSend);
     }
 
     [PacketHandler(typeof(ReqLeaveRoom))]
     public async Task HandleReqLeavePlayRoom(ReqLeaveRoom request)
     {
-        if (!_isOnline || _playRoomSession is null || _sendQueueActor is null) return;
+        if (!IsActiveActor()) return;
+        if (!IsPlayRoomInitialized()) return;
         
         Guid roomId = request.RoomId.ToGuid();
         PacketErrorCodes result = await _playRoomSession!.LeavePlayRoom(roomId);
@@ -86,22 +93,24 @@ public partial class PlayerActor
             playerCustomBehavior?.OnLeavePlayRoom(_playerState, roomId);
         }
 
-        await _sendQueueActor.Push(SyncnetPacketBuilder.Build<ResLeaveRoomArgs>(
-            new ResLeaveRoomArgs(result)
-            ));
+        ResLeaveRoomArgs resLeaveRoomArgs = new(result);
+        SendableType dataToSend = SyncnetPacketBuilder.Build(resLeaveRoomArgs);
+        await _sendQueueActor.Push(dataToSend);
     }
     
     [PacketHandler(typeof(ReqPlayerActionToPlayRoom))]
     public async Task HandleReqPlayerActionToPlayRoom(ReqPlayerActionToPlayRoom request)
     {
-        if (!_isOnline || _playRoomSession is null) return;
+        if (!IsActiveActor()) return;
+        if (!IsPlayRoomInitialized()) return;
 
         Guid roomId = request.RoomId.ToGuid();
 
-        PacketErrorCodes errorCode = await _playRoomSession!.PlayerActionToPlayRoom(roomId, PlayerId, request.ActionType,
+        PacketErrorCodes errorCode = await _playRoomSession.PlayerActionToPlayRoom(roomId, PlayerId, request.ActionType,
             request.GetActionParameterArray());
+        
         ResPlayerActionToPlayRoomArgs resPlayerActionToPlayRoomArgs = new(errorCode, 0);
-        byte[] packetToSendBack = SyncnetPacketBuilder.Build(resPlayerActionToPlayRoomArgs);
+        SendableType packetToSendBack = SyncnetPacketBuilder.Build(resPlayerActionToPlayRoomArgs);
         await _sendQueueActor!.Push(packetToSendBack);
     }
 }
