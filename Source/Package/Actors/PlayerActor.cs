@@ -12,6 +12,7 @@ using System.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 using SyncnetPlatform.Actors.Components;
 using SyncnetPlatform.Interfaces.Network.Utils;
+using System.Diagnostics.CodeAnalysis;
 
 namespace SyncnetPlatform.Actors;
 
@@ -200,6 +201,12 @@ public partial class PlayerActor(
     {
         public byte[] Data { get; } = data;
         public Activity? QueueActivity { get; } = queueActivity;
+    }
+
+    [MemberNotNullWhen(true, nameof(_sendQueueActor))]
+    private bool IsActiveActor()
+    {
+        return _isOnline && _sendQueueActor is not null;
     }
 }
 

@@ -1,6 +1,7 @@
 namespace SyncnetPlatform.Actors;
 
 [GenerateSerializer]
+[Alias("SyncnetPlatform.Actors.PlayerState")]
 public class PlayerState
 {
     [Id(0)] public int Id { get; set; }
@@ -11,7 +12,7 @@ public class PlayerState
 
     public object? this[string key]
     {
-        get => Extension.TryGetValue(key, out var val) ? val : null;
+        get => Extension.TryGetValue(key, out object? val) ? val : null;
         set => Extension[key] = value;
     }
 }
