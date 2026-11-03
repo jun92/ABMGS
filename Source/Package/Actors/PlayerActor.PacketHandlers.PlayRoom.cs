@@ -1,9 +1,10 @@
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using SyncnetPlatform.Extensions;
 using SyncnetPlatform.Interfaces.Actors;
 using SyncnetPlatform.Network.Attributes;
 using SyncnetPlatform.Network.Utils;
 using SyncnetPlatform.Protocols.Generated;
-using BinaryArrayType = byte[];
+using SendableType = byte[];
 
 namespace SyncnetPlatform.Actors;
 public partial class PlayerActor
@@ -11,13 +12,14 @@ public partial class PlayerActor
     [PacketHandler(typeof(ReqCreateRoom))]
     public async Task HandleReqCreateRoom(ReqCreateRoom request)
     {
-        if (!_isOnline || _playRoomSession is null || _sendQueueActor is null) return;
+        if (!IsActiveActor()) return;
+        if (!IsPlayRoomInitialized()) return;
         
         PacketErrorCodes errorCode = PacketErrorCodes.Success;
         byte[]? serializedPlayRoomState = null;
         Guid newPlayRoomId = Guid.NewGuid();
         ResCreateRoomArgs resCreateRoomArgs;
-        BinaryArrayType dataToSend;
+        SendableType dataToSend;
         
         (errorCode, serializedPlayRoomState) = await _playRoomSession.CreatePlayRoom(
             newPlayRoomId, request.Name, request.Private, request.MaxCount, request.Password);
@@ -40,7 +42,8 @@ public partial class PlayerActor
     [PacketHandler(typeof(ReqJoinRoom))]
     public async Task HandleReqJoinRoom(ReqJoinRoom request)
     {
-        if (!_isOnline || _playRoomSession is null) return;
+        if (!IsActiveActor()) return;
+        if (!IsPlayRoomInitialized()) return;
         
         Guid roomId = request.RoomId.ToGuid();
         
@@ -49,13 +52,9 @@ public partial class PlayerActor
         
         playerCustomBehavior?.OnJoinPlayRoom(_playerState, roomId, false, playRoomCustomState);
 
-        await _sendQueueActor!.Push(SyncnetPacketBuilder.Build<ResJoinRoomArgs>(
-            new ResJoinRoomArgs(
-                errorCode, 
-                0, 
-                playRoomCustomState)
-            )
-            );
+        ResJoinRoomArgs resJoinRoomArgs = new(errorCode, 0, playRoomCustomState);
+        SendableType dataToSend = SyncnetPacketBuilder.Build(resJoinRoomArgs);
+        await _sendQueueActor.Push(dataToSend);
     }
 
     [PacketHandler(typeof(ReqPlayerListInRoom))]

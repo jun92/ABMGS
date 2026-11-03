@@ -208,6 +208,12 @@ public partial class PlayerActor(
     {
         return _isOnline && _sendQueueActor is not null;
     }
+    
+    [MemberNotNullWhen(true, nameof(_playRoomSession))]
+    private bool IsPlayRoomInitialized()
+    {
+        return _playRoomSession is not null;
+    }
 }
 
 
