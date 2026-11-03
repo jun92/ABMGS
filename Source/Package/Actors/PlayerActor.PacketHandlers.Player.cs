@@ -10,40 +10,41 @@ public partial class PlayerActor
     [PacketHandler(typeof(Ping))]
     public async Task HandlePing(Ping request)
     {
-        if (!_isOnline) return;
+        if (!IsActiveActor()) return;
         
         PongArgs pongArgs = new(request.Seq + 1);
         byte[] packetToSendBack = SyncnetPacketBuilder.Build(pongArgs);
-        await _sendQueueActor!.Push(packetToSendBack);
+        await _sendQueueActor.Push(packetToSendBack);
     }
 
     [PacketHandler(typeof(ReqUserInfo))]
     public async Task HandleReqUserInfo(ReqUserInfo request)
     {
-        if (!_isOnline) return;
+        if (!IsActiveActor()) return;
         
         byte[] serializedPlayerExtendData = playerCustomBehavior != null ? playerCustomBehavior.Serialize(_playerState.Extension) : [];
-        
         ResUserInfoArgs resUserInfoArgs = new(PlayerId, _playerState.PlayerName, serializedPlayerExtendData);
         byte[] packetToSendBack = SyncnetPacketBuilder.Build(resUserInfoArgs);
-        await _sendQueueActor!.Push(packetToSendBack);
+        await _sendQueueActor.Push(packetToSendBack);
     }
 
     [PacketHandler(typeof(ReqUpdatePlayerName))]
     public async Task HandleReqUpdatePlayerName(ReqUpdatePlayerName request)
     {
-        if (!_isOnline) return;
+        if (!IsActiveActor()) return;
         
         _playerState.PlayerName = request.PlayerName;
         _isDirtyPlayerData = true;
         ResUpdatePlayerNameArgs resUpdatePlayerNameArgs = new(PacketErrorCodes.Success);
         byte[] packetToSendBack = SyncnetPacketBuilder.Build(resUpdatePlayerNameArgs);
-        await _sendQueueActor!.Push(packetToSendBack);
+        await _sendQueueActor.Push(packetToSendBack);
     }
     
     [PacketHandler(typeof(ReqUserActionForUpdatePlayerExtendData))]
     public async Task HandleReqUserActionForUpdatePlayerCustomData(ReqUserActionForUpdatePlayerExtendData request)
     {
+        if (!IsActiveActor()) return;
+        
         if(playerCustomBehavior is not null)
         {
             playerCustomBehavior.UpdatePlayerExtendDataByUserAction(
@@ -52,7 +53,7 @@ public partial class PlayerActor
                 _playerState
                 );
             _isDirtyPlayerData = true;
-            await _sendQueueActor!.Push(
+            await _sendQueueActor.Push(
                 SyncnetPacketBuilder.Build<ResUserActionForUpdatePlayerExtendDataArgs>(
                     new ResUserActionForUpdatePlayerExtendDataArgs(
                         PacketErrorCodes.Success,
@@ -63,12 +64,12 @@ public partial class PlayerActor
         }
         else
         {
-            await _sendQueueActor!.Push(
+            await _sendQueueActor.Push(
                 SyncnetPacketBuilder.Build<ResUserActionForUpdatePlayerExtendDataArgs>(
                     new ResUserActionForUpdatePlayerExtendDataArgs(
                         PacketErrorCodes.InterfaceNotImplemented,
                         nameof(PacketErrorCodes.InterfaceNotImplemented),
-                        Array.Empty<byte>()
+                        []
                         )));
         }
     }
@@ -76,13 +77,13 @@ public partial class PlayerActor
     [PacketHandler(typeof(ReqDirectDeliveryData))]
     public async Task HandleReqDirectDeliveryData(ReqDirectDeliveryData request)
     {
+        if (!IsActiveActor()) return;
+        
         Guid toPlayerId = request.ToPlayerId.ToGuid();
-
         PacketErrorCodes result = await SendDirectDeliverData(
             toPlayerId,
             request.Data, 
             request.DataType);
-
-        await _sendQueueActor!.Push(SyncnetPacketBuilder.Build<ResDirectDeliveryDataArgs>(new ResDirectDeliveryDataArgs(result)));
+        await _sendQueueActor.Push(SyncnetPacketBuilder.Build<ResDirectDeliveryDataArgs>(new ResDirectDeliveryDataArgs(result)));
     }
 }
