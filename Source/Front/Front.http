@@ -3,8 +3,7 @@
 GET {{ABMGS.ServerV2_HostAddress}}/ws/alive
 #Accept: application/json
 
-###
-
+### health check
 GET {{ABMGS.ServerV2_HostAddress}}/api/healthy
 
 ###

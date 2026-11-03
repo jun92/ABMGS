@@ -10,28 +10,12 @@ builder.ConfigureFront(options =>
 {
     if (builder.Configuration.GetSection("ConnectionStrings:telemetry").Exists())
     {
-        Action<SyncnetTelemetryOption> telemetryConfigure = option =>
+        options.TelemetryConfigure = option =>
         {
-            option.Logging.Endpoint = builder.Configuration.GetValue<string>("ConnectionStrings:telemetry:logging:EndPoint")!;
-            string protocol = builder.Configuration.GetValue<string>("ConnectionStrings:telemetry:logging:Protocol")!;
-            if (Enum.TryParse<OtlpExportProtocol>(protocol, ignoreCase: false, out var outProtocol))
-            {
-                option.Logging.Protocol = outProtocol;
-            }
-            option.Metric.Endpoint = builder.Configuration.GetValue<string>("ConnectionStrings:telemetry:metric:EndPoint")!;
-            protocol = builder.Configuration.GetValue<string>("ConnectionStrings:telemetry:metric:Protocol")!;
-            if (Enum.TryParse<OtlpExportProtocol>(protocol, ignoreCase: false, out outProtocol))
-            {
-                option.Metric.Protocol = outProtocol;
-            }
-            option.Trace.Endpoint = builder.Configuration.GetValue<string>("ConnectionStrings:telemetry:trace:EndPoint")!;
-            protocol = builder.Configuration.GetValue<string>("ConnectionStrings:telemetry:trace:Protocol")!;
-            if (Enum.TryParse<OtlpExportProtocol>(protocol, ignoreCase: false, out outProtocol))
-            {
-                option.Trace.Protocol = outProtocol;
-            }
-        };
-        options.TelemetryConfigure = telemetryConfigure; 
+            builder.Configuration.GetSection("ConnectionStrings:telemetry:logging").Bind(option.Logging);
+            builder.Configuration.GetSection("ConnectionStrings:telemetry:metric").Bind(option.Metric);
+            builder.Configuration.GetSection("ConnectionStrings:telemetry:trace").Bind(option.Trace);
+        }; 
     }
 });
 
