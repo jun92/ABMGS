@@ -13,21 +13,13 @@ namespace SyncnetPlatform.Controllers;
 [ApiController]
 [Produces("application/json")]
 [Route("api")]
-public class AuthController : ControllerBase
+public class AuthController(
+    ILogger<AuthController> logger,
+    ISyncnetAuthenticationService authenticationService,
+    ISyncnetJwtAuthenticationService syncnetJwtAuthenticationService)
+    : ControllerBase
 {
-    private readonly ILogger<AuthController> _logger;
-    private readonly ISyncnetAuthenticationService _authenticationService;
-    private readonly ISyncnetJwtAuthenticationService _syncnetJwtAuthenticationService;
-
-    public AuthController(
-        ILogger<AuthController> logger,
-        ISyncnetAuthenticationService authenticationService,
-        ISyncnetJwtAuthenticationService syncnetJwtAuthenticationService)
-    {
-        _logger = logger; 
-        _authenticationService = authenticationService;
-        _syncnetJwtAuthenticationService = syncnetJwtAuthenticationService;
-    }
+    private readonly ILogger<AuthController> _logger = logger;
 
     [HttpGet("healthy")]
     public IActionResult Heathy()
@@ -39,7 +31,7 @@ public class AuthController : ControllerBase
 
     public async Task<IActionResult> TestIssueToken([FromRoute] string playerId)
     {
-        return Ok(_syncnetJwtAuthenticationService.IssueNewToken(playerId, SupportedPlatformType.Guest.ToString()));
+        return Ok(syncnetJwtAuthenticationService.IssueNewToken(playerId, SupportedPlatformType.Guest.ToString()));
     }
 
     /// <summary>
@@ -58,19 +50,19 @@ public class AuthController : ControllerBase
             switch (supportedPlatformType)
             {
                 case SupportedPlatformType.GooglePlay:
-                    await _authenticationService.GetPlayerIdByGooglePlayAuth(serverAuthCode: identifier);
+                    await authenticationService.GetPlayerIdByGooglePlayAuth(serverAuthCode: identifier);
                     break;
                 case SupportedPlatformType.Apple:
                     break;
                 case SupportedPlatformType.Steam:
                     break;
                 case SupportedPlatformType.Guest:
-                    syncnetPlatformId = await _authenticationService.GetPlayerIdByGuest(identifier);
+                    syncnetPlatformId = await authenticationService.GetPlayerIdByGuest(identifier);
                     break;
                 default:
                     return BadRequest($"unsupported platform type - {platformType} ");
             }
-            return Ok(_syncnetJwtAuthenticationService.IssueNewToken(syncnetPlatformId.ToString(), supportedPlatformType.ToString()));
+            return Ok(syncnetJwtAuthenticationService.IssueNewToken(syncnetPlatformId.ToString(), supportedPlatformType.ToString()));
         }
         else
         {

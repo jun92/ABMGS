@@ -14,25 +14,16 @@ using SyncnetPlatform.Utils;
 namespace SyncnetPlatform.Controllers;
 
 [ApiController]
-//[Route("/ws")]
-public class GameSessionController : ControllerBase
+public class GameSessionController(
+    ILogger<GameSessionController> logger,
+    IClusterClient clusterClient,
+    IGameSessionService gameSessionService,
+    ISyncnetAuthenticationService authenticationService)
+    : ControllerBase
 {
-    private readonly ILogger<GameSessionController> _logger;
-    private readonly IClusterClient _clusterClient;
-    private readonly IGameSessionService _gameSessionService;
-    private readonly ISyncnetAuthenticationService _authenticationService;
-    
-    public GameSessionController(
-        ILogger<GameSessionController> logger, 
-        IClusterClient clusterClient,
-        IGameSessionService gameSessionService,
-        ISyncnetAuthenticationService authenticationService)
-    {
-        _logger = logger;
-        _clusterClient = clusterClient;
-        _gameSessionService = gameSessionService;
-        _authenticationService = authenticationService;
-    }
+    private readonly ILogger<GameSessionController> _logger = logger;
+    private readonly IClusterClient _clusterClient = clusterClient;
+    private readonly ISyncnetAuthenticationService _authenticationService = authenticationService;
 
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [Authorize(policy: "GameSocketPolicy")]
@@ -48,8 +39,8 @@ public class GameSessionController : ControllerBase
         string? userIdClaim = User.FindFirstValue(ClaimTypes.NameIdentifier);
         string? userIdpClaim = User.FindFirstValue(JwtRegisteredClaimNamesExt.Idp);
         
-        ArgumentNullException.ThrowIfNullOrEmpty(userIdClaim);
-        ArgumentNullException.ThrowIfNullOrEmpty(userIdpClaim);
+        ArgumentException.ThrowIfNullOrEmpty(userIdClaim);
+        ArgumentException.ThrowIfNullOrEmpty(userIdpClaim);
         
         if(
             !Guid.TryParse(userIdClaim, out Guid playerId) || 
@@ -60,7 +51,7 @@ public class GameSessionController : ControllerBase
         }
 
         WebSocket webSocket = await HttpContext.WebSockets.AcceptWebSocketAsync();
-        await _gameSessionService.StartGameSession(playerId, webSocket);
+        await gameSessionService.StartGameSession(playerId, webSocket);
         
     }
 }
