@@ -1,7 +1,5 @@
-namespace SyncnetPlatform.Authentication.SyncnetAuthProvider
+namespace SyncnetPlatform.Authentication.SyncnetAuthProvider;
+public static class JwtRegisteredClaimNamesExt
 {
-    public static class JwtRegisteredClaimNamesExt
-    {
-        public const string Idp = "Idp";
-    }
+    public const string Idp = "Idp";
 }

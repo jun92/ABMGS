@@ -1,7 +1,5 @@
-namespace SyncnetPlatform.Authentication.SyncnetAuthProvider
+namespace SyncnetPlatform.Authentication.SyncnetAuthProvider;
+public interface ISyncnetJwtAuthenticationService
 {
-    public interface ISyncnetJwtAuthenticationService
-    {
-        string IssueNewToken(string playerId, string idProvider);
-    }
+    string IssueNewToken(string playerId, string idProvider);
 }

@@ -1,7 +1,5 @@
-namespace SyncnetPlatform.Authentication.GooglePlay
+namespace SyncnetPlatform.Authentication.GooglePlay;
+public interface IGooglePlayAuthenticationService
 {
-    public interface IGooglePlayAuthenticationService
-    {
-        Task<string> Auth(string serverAuthCode);
-    }
+    Task<string> Auth(string serverAuthCode);
 }
