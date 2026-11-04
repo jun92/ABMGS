@@ -8,7 +8,7 @@ namespace SyncnetPlatform.Interfaces.Network.Utils;
 
 public interface IPacketRouter
 {
-    void BuildPacketHandlerFunctions<PacketHandlerType>(PacketHandlerType handler) where PacketHandlerType : IPacketHandler;
-    void BuildParamExtractionFuncs<PacketWrapperType>() where PacketWrapperType : IFlatbufferObject;
+    void BuildPacketHandlerFunctions<TPacketHandler>(TPacketHandler handler) where TPacketHandler : IPacketHandler;
+    void BuildParamExtractionFuncs<TPacketWrapper>() where TPacketWrapper : IFlatbufferObject;
     Task Execute(object packet);
 }

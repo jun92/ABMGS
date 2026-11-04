@@ -13,46 +13,28 @@ using SyncnetPlatform.Utils.Telemetry;
 
 namespace SyncnetPlatform.Network.Sessions;
 
-public class GameSessionService : IGameSessionService, ISendQueueObserver
+public class GameSessionService(
+    ILogger<GameSessionService> logger,
+    IClusterClient clusterClient,
+    SyncnetMetricsService syncnetMetricsService)
+    : IGameSessionService, ISendQueueObserver
 {
-    protected readonly struct PendingSendPacket
+    protected readonly struct PendingSendPacket(byte[] data, ActivityContext parentContext)
     {
-        public byte[] Data { get; }
-        public ActivityContext ParentContext { get; }
-
-        public PendingSendPacket(byte[] data, ActivityContext parentContext)
-        {
-            Data = data;
-            ParentContext = parentContext;
-        }
+        public byte[] Data { get; } = data;
+        public ActivityContext ParentContext { get; } = parentContext;
     }
-    private readonly SyncnetMetricsService _syncnetMetricsService;
-    private readonly ILogger<GameSessionService> _logger;
-    private readonly IClusterClient _clusterClient;
 
-    private readonly Channel<PendingSendPacket> _sendingQueueChannel;
-    private ISendQueueObserver? _sendDataObserver;
+    private readonly Channel<PendingSendPacket> _sendingQueueChannel = Channel.CreateBounded<PendingSendPacket>(new BoundedChannelOptions(100)
+    {
+        FullMode = BoundedChannelFullMode.Wait,
+        SingleReader = true,
+        SingleWriter = false,
+        AllowSynchronousContinuations = false,
+        Capacity = 100 // TODO: Should go to config something later.
+    });
+    private ISendQueueObserver? _sendDataObserver = null;
     private Task? _sendLoopTask;
-
-    public GameSessionService(
-        ILogger<GameSessionService> logger, 
-        IClusterClient clusterClient,
-        SyncnetMetricsService syncnetMetricsService)
-    {
-        _logger = logger;
-        _clusterClient = clusterClient;
-
-        _sendingQueueChannel = Channel.CreateBounded<PendingSendPacket>(new BoundedChannelOptions(100)
-        {
-            FullMode = BoundedChannelFullMode.Wait,
-            SingleReader = true,
-            SingleWriter = false,
-            AllowSynchronousContinuations = false,
-            Capacity = 100 // TODO: Should go to config something later.
-        });
-        _sendDataObserver = null;
-        _syncnetMetricsService = syncnetMetricsService;
-    }
 
     public async Task PushDataAsync(byte[] data)
     {
@@ -93,24 +75,24 @@ public class GameSessionService : IGameSessionService, ISendQueueObserver
         }
         catch(ObjectDisposedException ex)
         {
-            _logger.LogWarning(ex, "Socket disposed.");
+            logger.LogWarning(ex, "Socket disposed.");
         }
         catch(InvalidOperationException ex)
         {
-            _logger.LogWarning(ex, "Socket disabled.");
+            logger.LogWarning(ex, "Socket disabled.");
         }
         catch(WebSocketException ex)
         {
-            _logger.LogError(ex, "Socket operation error in SendAsync");
+            logger.LogError(ex, "Socket operation error in SendAsync");
         }
         catch(OperationCanceledException ex)
         {
-            _logger.LogInformation(ex, "Sending Loop was canceled. Shutting down.");
+            logger.LogInformation(ex, "Sending Loop was canceled. Shutting down.");
             //Triggered by on purpose.
         }
         catch(Exception ex)
         {
-            _logger.LogError(ex, "Exception in Sending Loop");
+            logger.LogError(ex, "Exception in Sending Loop");
         }
     }
     protected void RunSendingLoopTask(WebSocket socket, CancellationToken sendLoopExitToken)
@@ -120,28 +102,28 @@ public class GameSessionService : IGameSessionService, ISendQueueObserver
 
     protected async Task RegisterObserverForSendDataEvent(Guid playerId)
     {
-        _sendDataObserver = _clusterClient.CreateObjectReference<ISendQueueObserver>(this);
-        var sendDataGrain = _clusterClient.GetGrain<ISendQueueActor>(playerId);
+        _sendDataObserver = clusterClient.CreateObjectReference<ISendQueueObserver>(this);
+        var sendDataGrain = clusterClient.GetGrain<ISendQueueActor>(playerId);
         await sendDataGrain.Register(_sendDataObserver);
     }
     protected async Task UnregisterObserver(Guid playerId)
     {
-        var sendDataGrain = _clusterClient.GetGrain<ISendQueueActor>(playerId);
+        var sendDataGrain = clusterClient.GetGrain<ISendQueueActor>(playerId);
         await sendDataGrain.Unregister();
-        if (_sendDataObserver is { } sdo) _clusterClient.DeleteObjectReference<ISendQueueObserver>(sdo);
+        if (_sendDataObserver is { } sdo) clusterClient.DeleteObjectReference<ISendQueueObserver>(sdo);
         _sendDataObserver = null;
 
     }
     protected async Task RunGameLoop(Guid playerId, WebSocket SocketObject, CancellationToken mainLoopExitToken)
     {
-        IPlayerActor playerActor = _clusterClient.GetGrain<IPlayerActor>(playerId);
+        IPlayerActor playerActor = clusterClient.GetGrain<IPlayerActor>(playerId);
         await playerActor.SetOnline(true);
 
         byte[] receiveBuffer = new byte[4096];
         using var ms = new MemoryStream();
         bool exitLoop = false;
 
-        _syncnetMetricsService.AddConnection();
+        syncnetMetricsService.AddConnection();
 
         try
         {
@@ -164,14 +146,14 @@ public class GameSessionService : IGameSessionService, ISendQueueObserver
                     catch(WebSocketException ex)
                     {
                         // Abnormal socket exception and closure.
-                        _logger.LogWarning(ex, "Socket closed abnormally.");
+                        logger.LogWarning(ex, "Socket closed abnormally.");
                         SocketObject.Abort();
                         exitLoop = true;
                         break;
                     }
                     catch(FlatBufferPacketBuildException e)
                     {
-                        _logger.LogCritical(e, "FlatBuffer Exception");
+                        logger.LogCritical(e, "FlatBuffer Exception");
                         exitLoop = true;
                         break;
                     }
@@ -187,7 +169,7 @@ public class GameSessionService : IGameSessionService, ISendQueueObserver
                         }
                         catch(WebSocketException ex)
                         {
-                            _logger.LogError(ex, "WebSocket exception while closing it: {MethodName}", nameof(RunGameLoop));
+                            logger.LogError(ex, "WebSocket exception while closing it: {MethodName}", nameof(RunGameLoop));
                         }
                         exitLoop = true;
                         break;
@@ -206,7 +188,7 @@ public class GameSessionService : IGameSessionService, ISendQueueObserver
         finally
         {
             await playerActor.SetOnline(false);
-            _syncnetMetricsService.RemoveConnection();
+            syncnetMetricsService.RemoveConnection();
         }
     }
     public async Task StartGameSession(Guid uniquePlayerId, WebSocket SocketObject)
@@ -225,7 +207,7 @@ public class GameSessionService : IGameSessionService, ISendQueueObserver
         }
         catch(Exception ex)
         {
-            _logger.LogError(ex, "Error in GameSessionLoop");
+            logger.LogError(ex, "Error in GameSessionLoop");
         }
         
         finally
@@ -259,7 +241,7 @@ public class GameSessionService : IGameSessionService, ISendQueueObserver
         }
         catch (Exception ex)
         {
-            _logger.LogWarning(ex, "Error while closing WebSocket");
+            logger.LogWarning(ex, "Error while closing WebSocket");
         }
         finally
         {
