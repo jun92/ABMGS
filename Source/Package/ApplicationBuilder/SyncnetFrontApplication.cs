@@ -5,20 +5,14 @@ using System.Threading.Tasks;
 
 namespace SyncnetPlatform.ApplicationBuilder;
 
-public class SyncnetFrontApplication
+public class SyncnetFrontApplication(WebApplication app, SyncnetBuilderOptions options)
 {
-    private readonly WebApplication _app;
-    private readonly SyncnetBuilderOptions _options;
-    public WebApplication WebApplication => _app;
-    public SyncnetFrontApplication(WebApplication app, SyncnetBuilderOptions options)
-    {
-        _app = app;
-        _options = options;
-    }
+    private readonly SyncnetBuilderOptions _options = options;
+    public WebApplication WebApplication => app;
+
     public async Task RunAsync()
     {
-        // Front에 필요한 기본 파이프라인 구성 자동화
-        _app.UseFrontendSyncnetPlatform();
-        await _app.RunAsync();
+        app.UseFrontendSyncnetPlatform();
+        await app.RunAsync();
     }
 }

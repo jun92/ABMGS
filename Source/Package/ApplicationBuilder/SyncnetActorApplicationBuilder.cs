@@ -8,16 +8,14 @@ using System.Reflection;
 
 namespace SyncnetPlatform.ApplicationBuilder;
 
-public class SyncnetActorApplicationBuilder : SyncnetBaseApplicationBuilder<SyncnetActorApplicationBuilder, SyncnetActorApplication>
+public class SyncnetActorApplicationBuilder(string[] args)
+    : SyncnetBaseApplicationBuilder<SyncnetActorApplicationBuilder, SyncnetActorApplication>(args)
 {
     private readonly SyncnetBuilderOptions _options = new();
-    public SyncnetActorApplicationBuilder(string[] args) : base(args)
-    {
-    }
 
-    public SyncnetActorApplicationBuilder ConfigureActor(Action<SyncnetBuilderOptions> opt)
+    public SyncnetActorApplicationBuilder ConfigureActor(Action<SyncnetBuilderOptions> options)
     {
-        opt(_options);
+        options(_options);
         return this;
     }
 
