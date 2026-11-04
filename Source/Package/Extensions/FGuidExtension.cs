@@ -20,7 +20,7 @@ public static class FGuidExtension
         return GuidType.CreateGuidType(builder, low, high);
     }
 
-    public static Guid ToGuid(this GuidType guidType)
+    private static Guid ToGuid(this GuidType guidType)
     {
         Span<byte> guidBytes = stackalloc byte[16];
         BitConverter.TryWriteBytes(guidBytes.Slice(0, 8), guidType.Low);
