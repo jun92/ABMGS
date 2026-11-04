@@ -1,9 +1,4 @@
 namespace SyncnetPlatform.Exceptions;
 
 [GenerateSerializer]
-public class FlatBufferPacketBuildException : Exception
-{
-    public FlatBufferPacketBuildException(string message, Exception ex) :base(message, ex)
-    {
-    }
-}
+public class FlatBufferPacketBuildException(string message, Exception ex) : Exception(message, ex);
