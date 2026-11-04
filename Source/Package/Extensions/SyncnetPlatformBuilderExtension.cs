@@ -43,10 +43,10 @@ public static class SyncnetPlatformBuilderExtension
     // For Clients
     public static void AddSyncnetPlatformClient(
         this WebApplicationBuilder builder, 
-        Action<SyncnetLoggerOption>? LoggerAction = null,
-        Action<SyncnetTelemetryOption>? TelemetryAction = null)
+        Action<SyncnetLoggerOption>? loggerAction = null,
+        Action<SyncnetTelemetryOption>? telemetryAction = null)
     {
-        AddSyncnetPlatformCommon(builder, LoggerAction, TelemetryAction);
+        AddSyncnetPlatformCommon(builder, loggerAction, telemetryAction);
        
         builder.Services.AddHttpClient();
         ConfigureAuthentication(builder);
@@ -54,32 +54,32 @@ public static class SyncnetPlatformBuilderExtension
     }
     public static void AddSyncnetPlatformSilo(
         this WebApplicationBuilder builder, 
-        Action<SyncnetLoggerOption>? LoggerAction = null,
-        Action<SyncnetTelemetryOption>? TelemetryAction = null,
+        Action<SyncnetLoggerOption>? loggerAction = null,
+        Action<SyncnetTelemetryOption>? telemetryAction = null,
         string? hostAssemblyName = null)
     {
 
         //storing calling assembly name 
         //string? hostAssemblyName = Assembly.GetCallingAssembly()!.GetName().FullName;
 
-        AddSyncnetPlatformCommon(builder, LoggerAction, TelemetryAction);
+        AddSyncnetPlatformCommon(builder, loggerAction, telemetryAction);
         ConfigureOrleansAsSilo(builder);
         SyncnetPlatformSiloDbContext(builder, hostAssemblyName);
     }
     private static void AddSyncnetPlatformCommon(
         WebApplicationBuilder builder, 
-        Action<SyncnetLoggerOption>? LoggerAction = null,
-        Action<SyncnetTelemetryOption>? TelemetryAction = null)
+        Action<SyncnetLoggerOption>? loggerAction = null,
+        Action<SyncnetTelemetryOption>? telemetryAction = null)
     {
-        if (LoggerAction != null) builder.Services.Configure(LoggerAction);
-        if (TelemetryAction != null) builder.Services.Configure(TelemetryAction);
+        if (loggerAction != null) builder.Services.Configure(loggerAction);
+        if (telemetryAction != null) builder.Services.Configure(telemetryAction);
 
         ConfigureServiceDefault(builder);
         ConfigureGameServices(builder);
         ConfigureDatabase(builder);
 
-        ConfigureLogger(builder, LoggerAction, TelemetryAction);
-        ConfigureTelemetry(builder, TelemetryAction);
+        ConfigureLogger(builder, loggerAction, telemetryAction);
+        ConfigureTelemetry(builder, telemetryAction);
     }
 
     private static void ConfigureServiceDefault(WebApplicationBuilder builder)
@@ -200,7 +200,7 @@ public static class SyncnetPlatformBuilderExtension
         // Guest Id cached as long as the backend is running.
         builder.Services.AddScoped<IGuestAuthenticationService, GuestAuthenticationService>();
 
-        string IssuerSigningKey = builder.Configuration["SyncnetAuthenticationOptions:SecretKey"] ?? throw new InvalidOperationException("Secret key is no supplied");
+        string issuerSigningKey = builder.Configuration["SyncnetAuthenticationOptions:SecretKey"] ?? throw new InvalidOperationException("Secret key is no supplied");
 
         builder.Services.AddAuthentication("Bearer")
             .AddJwtBearer("Bearer", options => {
@@ -213,7 +213,7 @@ public static class SyncnetPlatformBuilderExtension
                     ValidateLifetime = true,
                     ValidateIssuerSigningKey = true,
                     IssuerSigningKey = new SymmetricSecurityKey(
-                        Encoding.UTF8.GetBytes(IssuerSigningKey))
+                        Encoding.UTF8.GetBytes(issuerSigningKey))
                 };
             });
         builder.Services.AddAuthorization(options =>
@@ -227,8 +227,8 @@ public static class SyncnetPlatformBuilderExtension
 
     private static void ConfigureLogger(
         WebApplicationBuilder builder, 
-        Action<SyncnetLoggerOption>? LoggerAction = null,
-        Action<SyncnetTelemetryOption>? TelemetryAction = null)
+        Action<SyncnetLoggerOption>? loggerAction = null,
+        Action<SyncnetTelemetryOption>? telemetryAction = null)
     {
         Serilog.Debugging.SelfLog.Enable(Console.Error);
 
@@ -237,8 +237,8 @@ public static class SyncnetPlatformBuilderExtension
             SyncnetLoggerOption loggerOption = new();
             SyncnetTelemetryOption telemetryOption = new();
 
-            if (LoggerAction != null) LoggerAction(loggerOption);
-            if (TelemetryAction != null) TelemetryAction(telemetryOption); 
+            loggerAction?.Invoke(loggerOption);
+            telemetryAction?.Invoke(telemetryOption); 
 
             loggerConfig
                 .MinimumLevel.Is(loggerOption.MinimumLevel)
@@ -261,10 +261,10 @@ public static class SyncnetPlatformBuilderExtension
 
         });
     }
-    private static void ConfigureTelemetry(WebApplicationBuilder builder, Action<SyncnetTelemetryOption>? TelemetryAction = null)
+    private static void ConfigureTelemetry(WebApplicationBuilder builder, Action<SyncnetTelemetryOption>? telemetryAction = null)
     {
         SyncnetTelemetryOption telemetryOption = new();
-        if (TelemetryAction != null) TelemetryAction(telemetryOption);
+        telemetryAction?.Invoke(telemetryOption);
 
         builder.Services.AddOpenTelemetry()
             .WithMetrics(metrics =>
