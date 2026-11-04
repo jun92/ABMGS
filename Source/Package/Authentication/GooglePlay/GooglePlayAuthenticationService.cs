@@ -28,13 +28,13 @@ public class GooglePlayAuthenticationService(
         return await HandleSeverAuthCode(serverAuthCode);
     }
 
-    public async Task<string> HandleSeverAuthCode(string serverAuthCode )
+    private async Task<string> HandleSeverAuthCode(string serverAuthCode )
     {
-        ArgumentNullException.ThrowIfNullOrWhiteSpace(serverAuthCode);
+        ArgumentException.ThrowIfNullOrWhiteSpace(serverAuthCode);
 
-        using var http = httpClientFactory.CreateClient();
+        using HttpClient http = httpClientFactory.CreateClient();
 
-        var response = await http.PostAsJsonAsync(
+        HttpResponseMessage response = await http.PostAsJsonAsync(
             GoogleAuthenticationConst.TokenRequestUrl,
             new GoogleTokenRequest
             {
@@ -51,13 +51,13 @@ public class GooglePlayAuthenticationService(
         return await ValidateGoogleJwt(result?.id_token ?? "");
     }
 
-    public async Task<string> ValidateGoogleJwt(string idToken)
+    private async Task<string> ValidateGoogleJwt(string idToken)
     {
-        ArgumentNullException.ThrowIfNullOrEmpty(idToken);
+        ArgumentException.ThrowIfNullOrEmpty(idToken);
         GoogleAuthenticationConfiguration configuration = new GoogleAuthenticationConfiguration();
         var settings = new GoogleJsonWebSignature.ValidationSettings()
         {
-            Audience = new[] { configuration.ClientId },
+            Audience = [configuration.ClientId],
         };
         var payload = await GoogleJsonWebSignature.ValidateAsync(idToken, settings);
         return payload.Subject;
