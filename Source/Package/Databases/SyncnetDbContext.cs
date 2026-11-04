@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.ComponentModel.DataAnnotations.Schema;
 using System.Diagnostics.CodeAnalysis;
 using System.Text;
 using Microsoft.EntityFrameworkCore;
@@ -10,11 +9,6 @@ using Npgsql.EntityFrameworkCore.PostgreSQL;
 
 namespace SyncnetPlatform.Databases;
 
-public interface IPlayerDataExtendDefinition
-{
-    IReadOnlyList<(Type, string, object)> GetExtendDataDefinitions(); 
-}
-
 public class SyncnetDbContext(
     DbContextOptions options, 
     IPlayerDataExtendDefinition? playerDataExtendDefinition = null
@@ -23,9 +17,6 @@ public class SyncnetDbContext(
     public DbSet<PlayerData> Players { get; set; }
     public DbSet<PlayerExternalIdentities> ExternalIdentities { get; set; }
 
-    
-
-
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         OnModelCreating_Player(modelBuilder);
@@ -33,7 +24,7 @@ public class SyncnetDbContext(
         base.OnModelCreating(modelBuilder);
     }
 
-    protected void OnModelCreating_Player(ModelBuilder modelBuilder)
+    private void OnModelCreating_Player(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<PlayerData>(e =>
         {
@@ -43,16 +34,16 @@ public class SyncnetDbContext(
             e.HasIndex(p => p.PlayerId).IsUnique();
             if(playerDataExtendDefinition is not null)
             {
-                var customData = playerDataExtendDefinition.GetExtendDataDefinitions();
-                foreach( var (dataType, name, defaultValue) in customData)
+                IReadOnlyList<(Type, string, object)> customData = playerDataExtendDefinition.GetExtendDataDefinitions();
+                foreach( (Type dataType, string name, object defaultValue) in customData)
                 {
                     e.IndexerProperty(dataType, name).HasDefaultValue(defaultValue);
                 }
             }
         });
-
     }
-    protected void OnModelCreating_ExternalIdentities(ModelBuilder modelBuilder)
+
+    private static void OnModelCreating_ExternalIdentities(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<PlayerExternalIdentities>(e =>
         {
@@ -68,43 +59,3 @@ public class SyncnetDbContext(
         });
     }
 }
-
-public enum IdProviderType
-{
-    Guest,
-    GooglePlay,
-    Steam,
-    Apple,
-    EpicGames
-}
-
-[Table("player_data")]
-public class PlayerData
-{
-    public int Id { get; init; }
-    public Guid PlayerId { get; init; }
-    public string PlayerName { get; set; } = string.Empty;
-    public DateTime Created { get; init; } = DateTime.UtcNow;
-
-    private readonly Dictionary<string, object?> _playerDataExtend = new();
-
-    public object? this[string key]
-    {
-        get => _playerDataExtend.TryGetValue(key, out var value) ? value : null;
-        set => _playerDataExtend[key] = value;
-    }
-}
-
-
-[Table("player_external_identities")]
-public class PlayerExternalIdentities
-{
-    public int Id { get; set; }
-    public IdProviderType IdProvider { get; set; }
-    public string IdExternal { get; set; } = String.Empty;
-    public Guid SyncnetId { get; set; }
-    public DateTime Created { get; set; } = DateTime.UtcNow;
-
-}
-
-
