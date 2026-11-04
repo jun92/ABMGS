@@ -12,8 +12,8 @@ using SyncnetPlatform.Databases;
 namespace Silo.Migrations
 {
     [DbContext(typeof(SyncnetDbContext))]
-    [Migration("20261104041012_init")]
-    partial class init
+    [Migration("20261104041637_InitialCreate")]
+    partial class InitialCreate
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
