@@ -6,27 +6,19 @@ using System.Threading.Tasks;
 
 namespace SyncnetPlatform.ApplicationBuilder;
 
-public class SyncnetActorApplication
+public class SyncnetActorApplication(WebApplication app, SyncnetBuilderOptions options)
 {
-    private readonly WebApplication _app;
-    private readonly SyncnetBuilderOptions _options;
-    public WebApplication WebApplication => _app;
-    public SyncnetActorApplication(WebApplication app, SyncnetBuilderOptions options)
-    {
-        _app = app;
-        _options = options;
-    }
-
+    public WebApplication WebApplication => app;
 
     public async Task RunAsync()
     {
-        if(_options.AutoMigrateDatabase)
+        if(options.AutoMigrateDatabase)
         {
-            _app.SyncnetDbMigrate();
+            app.SyncnetDbMigrate();
         }
-        _app.Logger.LogInformation("Syncnet Actor (Silo) Application initialized for {ApplicationName} in {EnvironmentName}",
-            _app.Environment.ApplicationName,
-            _app.Environment.EnvironmentName);
-        await _app.RunAsync();
+        app.Logger.LogInformation("Syncnet Actor (Silo) Application initialized for {ApplicationName} in {EnvironmentName}",
+            app.Environment.ApplicationName,
+            app.Environment.EnvironmentName);
+        await app.RunAsync();
     }
 }
