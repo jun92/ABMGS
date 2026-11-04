@@ -12,15 +12,15 @@ using SyncnetPlatform.Databases;
 namespace Silo.Migrations
 {
     [DbContext(typeof(SyncnetDbContext))]
-    [Migration("20260627054751_ShrinkToEssential")]
-    partial class ShrinkToEssential
+    [Migration("20261104041012_init")]
+    partial class init
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.9")
+                .HasAnnotation("ProductVersion", "10.0.13")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -29,70 +29,91 @@ namespace Silo.Migrations
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("integer");
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
                     b.Property<DateTime>("Created")
-                        .HasColumnType("timestamp with time zone");
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created");
 
-                    b.Property<long>("CustomExp")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("bigint")
-                        .HasDefaultValue(0L);
-
-                    b.Property<int>("CustomLevel")
+                    b.Property<int>("LoseCount")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("integer")
-                        .HasDefaultValue(1);
+                        .HasDefaultValue(0)
+                        .HasColumnName("lose_count");
+
+                    b.Property<int>("PlayCount")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0)
+                        .HasColumnName("play_count");
 
                     b.Property<Guid>("PlayerId")
-                        .HasColumnType("uuid");
+                        .HasColumnType("uuid")
+                        .HasColumnName("player_id");
 
                     b.Property<string>("PlayerName")
                         .IsRequired()
-                        .HasColumnType("text");
+                        .HasColumnType("text")
+                        .HasColumnName("player_name");
 
-                    b.HasKey("Id");
+                    b.Property<int>("WinCount")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0)
+                        .HasColumnName("win_count");
+
+                    b.HasKey("Id")
+                        .HasName("pk_player_data");
 
                     b.HasIndex("PlayerId")
-                        .IsUnique();
+                        .IsUnique()
+                        .HasDatabaseName("ix_player_data_player_id");
 
-                    b.ToTable("player_data");
+                    b.ToTable("player_data", (string)null);
                 });
 
             modelBuilder.Entity("SyncnetPlatform.Databases.PlayerExternalIdentities", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("integer");
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
                     b.Property<DateTime>("Created")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created")
                         .HasDefaultValueSql("now() AT TIME ZONE 'utc'");
 
                     b.Property<string>("IdExternal")
                         .IsRequired()
                         .HasMaxLength(256)
-                        .HasColumnType("character varying(256)");
+                        .HasColumnType("character varying(256)")
+                        .HasColumnName("id_external");
 
                     b.Property<string>("IdProvider")
                         .IsRequired()
                         .HasMaxLength(64)
-                        .HasColumnType("character varying(64)");
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("id_provider");
 
                     b.Property<Guid>("SyncnetId")
-                        .HasColumnType("uuid");
+                        .HasColumnType("uuid")
+                        .HasColumnName("syncnet_id");
 
-                    b.HasKey("Id");
+                    b.HasKey("Id")
+                        .HasName("pk_player_external_identities");
 
                     b.HasIndex("IdProvider", "IdExternal")
-                        .IsUnique();
+                        .IsUnique()
+                        .HasDatabaseName("ix_player_external_identities_id_provider_id_external");
 
-                    b.ToTable("player_external_identities");
+                    b.ToTable("player_external_identities", (string)null);
                 });
 #pragma warning restore 612, 618
         }
