@@ -1,7 +1,5 @@
-namespace SyncnetPlatform.Authentication.GooglePlay
+namespace SyncnetPlatform.Authentication.GooglePlay;
+public interface IGuestAuthenticationService
 {
-    public interface IGuestAuthenticationService
-    {
-        Task<Guid> Auth(string identifier);
-    }
+    Task<Guid> Auth(string identifier);
 }

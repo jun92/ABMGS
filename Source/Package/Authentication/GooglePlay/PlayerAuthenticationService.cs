@@ -1,17 +1,15 @@
-namespace SyncnetPlatform.Authentication.GooglePlay
+namespace SyncnetPlatform.Authentication.GooglePlay;
+public class PlayerAuthenticationService(
+    IGooglePlayAuthenticationService googleAuthService,
+    IGuestAuthenticationService guestAuthService)
+    : ISyncnetAuthenticationService
 {
-    public class PlayerAuthenticationService(
-        IGooglePlayAuthenticationService googleAuthService,
-        IGuestAuthenticationService guestAuthService)
-        : ISyncnetAuthenticationService
+    public async Task<string> GetPlayerIdByGooglePlayAuth(string serverAuthCode)
     {
-        public async Task<string> GetPlayerIdByGooglePlayAuth(string serverAuthCode)
-        {
-            return await googleAuthService.Auth(serverAuthCode);
-        }
-        public async Task<Guid> GetPlayerIdByGuest(string identifier)
-        {
-            return await guestAuthService.Auth(identifier);
-        }
+        return await googleAuthService.Auth(serverAuthCode);
+    }
+    public async Task<Guid> GetPlayerIdByGuest(string identifier)
+    {
+        return await guestAuthService.Auth(identifier);
     }
 }

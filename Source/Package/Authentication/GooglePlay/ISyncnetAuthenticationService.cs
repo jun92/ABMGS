@@ -1,8 +1,6 @@
-namespace SyncnetPlatform.Authentication.GooglePlay
+namespace SyncnetPlatform.Authentication.GooglePlay;
+public interface ISyncnetAuthenticationService
 {
-    public interface ISyncnetAuthenticationService
-    {
-        Task<string> GetPlayerIdByGooglePlayAuth(string serverAuthCode);
-        Task<Guid> GetPlayerIdByGuest(string identifier);
-    }
+    Task<string> GetPlayerIdByGooglePlayAuth(string serverAuthCode);
+    Task<Guid> GetPlayerIdByGuest(string identifier);
 }
