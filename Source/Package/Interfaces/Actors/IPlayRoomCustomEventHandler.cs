@@ -1,9 +1,7 @@
+using SyncnetPlatform.Actors;
 using SyncnetPlatform.Network.Buffers;
-using System;
-using System.Collections.Generic;
-using System.Threading.Tasks;
 
-namespace SyncnetPlatform.Actors;
+namespace SyncnetPlatform.Interfaces.Actors;
 
 //public record PlayerActionResult(Dictionary<Guid, byte[]> PlayerUpdatedStats);
 

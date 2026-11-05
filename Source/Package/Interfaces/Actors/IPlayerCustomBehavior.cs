@@ -1,10 +1,6 @@
+using SyncnetPlatform.Actors;
 
-using System;
-using System.Collections.Generic;
-using System.Threading;
-using System.Threading.Tasks;
-
-namespace SyncnetPlatform.Actors;
+namespace SyncnetPlatform.Interfaces.Actors;
 
 public interface IPlayerCustomBehavior
 {

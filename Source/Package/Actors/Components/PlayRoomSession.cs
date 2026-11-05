@@ -5,13 +5,13 @@ using SyncnetPlatform.Protocols.Generated;
 
 namespace SyncnetPlatform.Actors.Components;
 
-public class PlayRoomSession(
+public partial class PlayRoomSession(
     ILogger<PlayRoomSession> logger, 
     IGrainFactory grainFactory, 
     Guid playerId, 
-    PlayerState playerState) : IPlayRoomSession
+    PlayerState playerState)
 {
-    private readonly List<Guid> _joinedRoomList = new List<Guid>();
+    private readonly List<Guid> _joinedRoomList = [];
     private IPlayerCustomBehavior? _playerCustomBehavior = null;
 
 
@@ -44,7 +44,7 @@ public class PlayRoomSession(
             _joinedRoomList.Add(newPlayRoomId);
         }
         
-        logger.LogInformation("new room[{roomId}] created by Player[{playerId}]", newPlayRoomId.ToString(), playerId.ToString());
+        LogNewRoomCreated(newPlayRoomId.ToString(), playerId.ToString());
         return (errorCode, serializedPlayRoomState);
     }
     
@@ -65,7 +65,7 @@ public class PlayRoomSession(
         return (errorCode, playRoomCustomState);
     }
 
-    public async Task<PacketErrorCodes> PlayerActionToPlayRoom(Guid roomId, Guid playerId, string actionType, byte[] actionParameters)
+    public async Task<PacketErrorCodes> PlayerActionToPlayRoom(Guid roomId, string actionType, byte[] actionParameters)
     {
         if (!_joinedRoomList.Contains(roomId)) return PacketErrorCodes.YoureNotInTheRoom;
         
@@ -94,18 +94,10 @@ public class PlayRoomSession(
 
 
     private PlayRoomMember BuildPlayerRoomMember(Guid roomId)
-    // {
-    //     PlayRoomMember newOne = new();
-    //     newOne.RoomId = roomId;
-    //     newOne.PlayerId = playerId;
-    //     newOne.PlayerName = playerState.PlayerName;
-    //     newOne.PlayerExtendData =
-    //         _playerCustomBehavior == null ? [] : _playerCustomBehavior.Serialize(playerState.Extension);
-    //     newOne.PlayerStateForPlayRoom =
-    //         _playerCustomBehavior == null?[] : _playerCustomBehavior.
-    //
-    // }
         => new PlayRoomMember(roomId, playerId, playerState.PlayerName, 
             _playerCustomBehavior == null ? [] : _playerCustomBehavior.Serialize(playerState.Extension));
+
+    [LoggerMessage(LogLevel.Information, "new room[{RoomId}] created by Player[{PlayerId}]")]
+    partial void LogNewRoomCreated(string roomId, string playerId);
 }
 

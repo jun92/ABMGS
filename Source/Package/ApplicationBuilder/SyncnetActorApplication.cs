@@ -6,7 +6,7 @@ using System.Threading.Tasks;
 
 namespace SyncnetPlatform.ApplicationBuilder;
 
-public class SyncnetActorApplication(WebApplication app, SyncnetBuilderOptions options)
+public partial class SyncnetActorApplication(WebApplication app, SyncnetBuilderOptions options)
 {
     public WebApplication WebApplication => app;
 
@@ -16,9 +16,10 @@ public class SyncnetActorApplication(WebApplication app, SyncnetBuilderOptions o
         {
             app.SyncnetDbMigrate();
         }
-        app.Logger.LogInformation("Syncnet Actor (Silo) Application initialized for {ApplicationName} in {EnvironmentName}",
-            app.Environment.ApplicationName,
-            app.Environment.EnvironmentName);
+        LogSyncnetActorSiloApplicationInitialized(app.Logger, app.Environment.ApplicationName, app.Environment.EnvironmentName);
         await app.RunAsync();
     }
+
+    [LoggerMessage(LogLevel.Information, "Syncnet Actor (Silo) Application initialized for {ApplicationName} in {EnvironmentName}")]
+    static partial void LogSyncnetActorSiloApplicationInitialized(ILogger logger, string applicationName, string environmentName);
 }

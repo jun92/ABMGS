@@ -106,7 +106,7 @@ public partial class PlayerActor
 
         Guid roomId = request.RoomId.ToGuid();
 
-        PacketErrorCodes errorCode = await _playRoomSession.PlayerActionToPlayRoom(roomId, PlayerId, request.ActionType,
+        PacketErrorCodes errorCode = await _playRoomSession.PlayerActionToPlayRoom(roomId, request.ActionType,
             request.GetActionParameterArray());
         
         ResPlayerActionToPlayRoomArgs resPlayerActionToPlayRoomArgs = new(errorCode, 0);

@@ -1,4 +1,4 @@
-namespace SyncnetPlatform.Actors;
+namespace SyncnetPlatform.Interfaces.Actors;
 public interface IPlayerDataExtend
 {
     void Initialize(IReadOnlyDictionary<string, object?> state);

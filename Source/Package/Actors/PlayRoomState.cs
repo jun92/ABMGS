@@ -1,3 +1,5 @@
+using SyncnetPlatform.Interfaces.Actors;
+
 namespace SyncnetPlatform.Actors;
 
 public class PlayRoomState

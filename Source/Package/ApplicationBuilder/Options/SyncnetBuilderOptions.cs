@@ -1,6 +1,7 @@
 using SyncnetPlatform.Actors;
 using SyncnetPlatform.Databases;
 using SyncnetPlatform.Extensions.Options;
+using SyncnetPlatform.Interfaces.Actors;
 using System;
 
 namespace SyncnetPlatform.ApplicationBuilder.Options;
