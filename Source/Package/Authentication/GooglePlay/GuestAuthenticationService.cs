@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Logging;
+using SyncnetPlatform.Authentication.SyncnetAuthProvider;
 using SyncnetPlatform.Repositories;
 
 namespace SyncnetPlatform.Authentication.GooglePlay;
@@ -13,7 +14,7 @@ public class GuestAuthenticationService(
 
     public async Task<Guid> Auth(string identifier)
     {
-        Guid retVal = await externalIdentityRepository.GetOrCreate(Databases.IdProviderType.Guest, identifier);
+        Guid retVal = await externalIdentityRepository.GetOrCreate(IdProviderType.Guest, identifier);
         await playerModelRepository.GetOrCreate(retVal, "Guest" + RandomGuestId(6));
 
         return retVal;

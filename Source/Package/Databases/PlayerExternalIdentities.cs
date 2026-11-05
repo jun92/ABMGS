@@ -1,3 +1,4 @@
+using SyncnetPlatform.Authentication.SyncnetAuthProvider;
 using System.ComponentModel.DataAnnotations.Schema;
 
 namespace SyncnetPlatform.Databases;
