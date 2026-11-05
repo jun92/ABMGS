@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Npgsql;
 using SyncnetPlatform.Actors;
+using SyncnetPlatform.Authentication.SyncnetAuthProvider;
 using SyncnetPlatform.Databases;
 using System;
 using System.Collections.Generic;

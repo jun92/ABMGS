@@ -1,4 +1,4 @@
-namespace SyncnetPlatform.Databases;
+namespace SyncnetPlatform.Authentication.SyncnetAuthProvider;
 public enum IdProviderType
 {
     Guest,
