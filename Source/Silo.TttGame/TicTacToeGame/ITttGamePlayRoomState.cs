@@ -1,4 +1,5 @@
 using SyncnetPlatform.Actors;
+using SyncnetPlatform.Interfaces.Actors;
 
 namespace Silo.TttGame.TicTacToeGame;
 

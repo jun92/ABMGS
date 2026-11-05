@@ -3,6 +3,7 @@ using Silo.Player;
 using Silo.TestPackets;
 using SyncnetPlatform.Actors;
 using SyncnetPlatform.Databases;
+using SyncnetPlatform.Interfaces.Actors;
 
 public class MyPlayerBehavior : IPlayerCustomBehavior
 {

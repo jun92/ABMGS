@@ -28,7 +28,7 @@ public partial class PlayerActor(
     private Guid PlayerId => GrainContext.GrainId.GetGuidKey();
 
     // Components
-    private IPlayRoomSession? _playRoomSession = null;
+    private PlayRoomSession? _playRoomSession = null;
 
     // Session Service
     private readonly Channel<PendingPacket> _receiveQueueChannel = Channel.CreateBounded<PendingPacket>(new BoundedChannelOptions(150)
@@ -43,7 +43,6 @@ public partial class PlayerActor(
     private ISendQueueActor? _sendQueueActor = null!;
 
     // Player's properties.
-    private int _dbid;
     private string _name = string.Empty;
     private PlayerState _playerState = new();
     private bool _isOnline = false;
@@ -67,7 +66,6 @@ public partial class PlayerActor(
         if(isOnline)
         {
             _playerState = await playerModelRepository.GetOrCreate(PlayerId);
-            _dbid = _playerState.Id;
             _isOnline = true;
 
             if (playerCustomBehavior != null)
@@ -175,7 +173,9 @@ public partial class PlayerActor(
 
     public async ValueTask OnPatchPlayerExtendData(byte[] patchData)
     {
-        if( !_isOnline || _sendQueueActor == null || playerCustomBehavior is null) return;
+        if (!IsActiveActor()) return;
+        if (playerCustomBehavior is null) return;
+        
         _isDirtyPlayerData = playerCustomBehavior.PatchPlayerExtendData(patchData, _playerState);
 
         // deliver the data as it is to client.

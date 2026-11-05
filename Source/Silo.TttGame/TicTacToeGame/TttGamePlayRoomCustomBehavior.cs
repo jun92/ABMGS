@@ -3,6 +3,7 @@ using Microsoft.Extensions.Logging;
 using Silo.TttGame.Models;
 using Silo.TttGame.TicTacToeGame;
 using SyncnetPlatform.Actors;
+using SyncnetPlatform.Interfaces.Actors;
 using SyncnetPlatform.Network.Buffers;
 using TGame.Packets;
 

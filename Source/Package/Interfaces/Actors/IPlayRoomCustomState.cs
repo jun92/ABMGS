@@ -1,4 +1,4 @@
-namespace SyncnetPlatform.Actors;
+namespace SyncnetPlatform.Interfaces.Actors;
 
 public interface IPlayRoomCustomState
 {

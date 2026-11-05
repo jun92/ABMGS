@@ -8,6 +8,7 @@ using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using Silo.TttGame.Models;
+using SyncnetPlatform.Interfaces.Actors;
 
 namespace Silo.Player;
 

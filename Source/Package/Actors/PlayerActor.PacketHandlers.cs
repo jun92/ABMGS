@@ -56,12 +56,12 @@ public partial class PlayerActor
     {
         try
         {
-            await foreach (var pending in _receiveQueueChannel.Reader.ReadAllAsync(shutdownToken))
+            await foreach (PendingPacket pending in _receiveQueueChannel.Reader.ReadAllAsync(shutdownToken))
             {
                 ActivityContext parentContext = pending.QueueActivity?.Context ?? default;
                 pending.QueueActivity?.Dispose();
 
-                using var handleActivity = SyncnetTelemetry.Trace.StartActivity(
+                using Activity? handleActivity = SyncnetTelemetry.Trace.StartActivity(
                     "HandlePacketLogic", 
                     ActivityKind.Internal,
                     parentContext: parentContext
