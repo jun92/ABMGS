@@ -1,13 +1,8 @@
 using Google.FlatBuffers;
 using SyncnetPlatform.Extensions;
-using SyncnetPlatform.PacketBuilder;
 using SyncnetPlatform.Protocols.Generated;
-using System;
-using System.Collections.Generic;
-using System.Net.Sockets;
-using System.Numerics;
 
-namespace SyncnetPlatform.Network.Utils;
+namespace SyncnetPlatform.PacketBuilder;
 
 public abstract class PacketBABuilder<ArgsType> : IPacketByteArrayBuilder<ArgsType> where ArgsType : IPacketBuildArgs
 {

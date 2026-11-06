@@ -1,4 +1,4 @@
-namespace SyncnetPlatform.Network.Utils;
+namespace SyncnetPlatform.PacketBuilder;
 
 public interface IPacketBuildArgs {}
 

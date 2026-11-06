@@ -1,10 +1,9 @@
 using Google.FlatBuffers;
-using Microsoft.AspNetCore.Builder;
 using SyncnetPlatform.Extensions;
-using SyncnetPlatform.PacketBuilder;
+using SyncnetPlatform.Network.Utils;
 using SyncnetPlatform.Protocols.Generated;
 
-namespace SyncnetPlatform.Network.Utils;
+namespace SyncnetPlatform.PacketBuilder.PacketBuilders;
 
 
 internal class ReqDirectDeliveryDataPacketBuilder : PacketBABuilder<ReqDirectDeliveryDataArgs>

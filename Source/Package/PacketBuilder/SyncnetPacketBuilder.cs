@@ -1,18 +1,19 @@
+using SyncnetPlatform.Exceptions;
 using System.Collections.Concurrent;
 using System.Reflection;
-using SyncnetPlatform.Exceptions;
-namespace SyncnetPlatform.Network.Utils;
+
+namespace SyncnetPlatform.PacketBuilder;
 public class SyncnetPacketBuilder
 {
-    private static readonly IDictionary<Type, object> _cache = new ConcurrentDictionary<Type, object>();
+    private static readonly IDictionary<Type, object> Cache = new ConcurrentDictionary<Type, object>();
 
     public static byte[] Build<TArgs>(TArgs args) where TArgs : IPacketBuildArgs
     {
         try
         {
-            if (!_cache.TryGetValue(args.GetType(), out object? builder))
+            if (!Cache.TryGetValue(args.GetType(), out object? builder))
             {
-                var type = Assembly.GetExecutingAssembly().GetTypes().FirstOrDefault(
+                Type type = Assembly.GetExecutingAssembly().GetTypes().FirstOrDefault(
                         t =>
                             t.GetInterfaces().Any(i =>
                                 i.IsGenericType &&
@@ -22,7 +23,7 @@ public class SyncnetPacketBuilder
 
                     ) ?? throw new MissingMethodException($"No builder found for {typeof(TArgs).Name}");
                 builder = Activator.CreateInstance(type) ?? throw new BadImageFormatException();
-                _cache.Add(args.GetType(), builder);
+                Cache.Add(args.GetType(), builder);
             }
             return ((IPacketByteArrayBuilder<TArgs>)builder).Build(args);
         }

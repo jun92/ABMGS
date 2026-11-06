@@ -1,4 +1,4 @@
-namespace SyncnetPlatform.Network.Utils;
+namespace SyncnetPlatform.PacketBuilder;
 
 internal interface IPacketByteArrayBuilder<TArgs> where TArgs: IPacketBuildArgs
 {

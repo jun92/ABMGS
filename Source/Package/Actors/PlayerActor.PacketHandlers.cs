@@ -10,7 +10,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
-using PacketBuilder = SyncnetPlatform.Network.Utils.SyncnetPacketBuilder;
+using PacketBuilder = SyncnetPlatform.PacketBuilder.SyncnetPacketBuilder;
 using SyncnetPlatform.Interfaces.Actors;
 using SyncnetPlatform.Interfaces.Network.Sessions;
 using SyncnetPlatform.Utils.Telemetry;
