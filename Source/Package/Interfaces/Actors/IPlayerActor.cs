@@ -11,7 +11,7 @@ using System.Threading.Tasks;
 namespace SyncnetPlatform.Interfaces.Actors;
 
 [Alias("SyncnetPlatform.Interfaces.Actors.IPlayerActor")]
-internal interface IPlayerActor : IGrainWithGuidKey, IPacketHandlerActor
+public interface IPlayerActor : IGrainWithGuidKey, IPacketHandlerActor
 {
     /// <summary>
     /// Custom message directed delivery

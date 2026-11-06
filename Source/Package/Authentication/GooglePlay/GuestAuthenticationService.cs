@@ -20,7 +20,7 @@ public class GuestAuthenticationService(
         return retVal;
     }
 
-    protected string RandomGuestId(int length)
+    private string RandomGuestId(int length)
     {
         return new string(
             Enumerable
