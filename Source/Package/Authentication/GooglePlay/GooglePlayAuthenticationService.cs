@@ -20,11 +20,11 @@ public class GooglePlayAuthenticationService(
     IOptions<GoogleAuthenticationConfiguration> options)
     : IGooglePlayAuthenticationService
 {
-    private readonly ILogger<GooglePlayAuthenticationService> _logger = logger;
     private readonly GoogleAuthenticationConfiguration _googleAuthenticationOptions = options.Value;
 
     public async Task<string> Auth(string serverAuthCode)
     {
+        logger.LogInformation("Auth initiated");
         return await HandleSeverAuthCode(serverAuthCode);
     }
 
@@ -38,28 +38,28 @@ public class GooglePlayAuthenticationService(
             GoogleAuthenticationConst.TokenRequestUrl,
             new GoogleTokenRequest
             {
-               client_id = _googleAuthenticationOptions.ClientId,
-               client_secret = _googleAuthenticationOptions.ClientSecret,
-               code = serverAuthCode,
-               grant_type = GoogleAuthenticationConst.GrantType,
-               redirect_uri = GoogleAuthenticationConst.RedirectUri
+               ClientId = _googleAuthenticationOptions.ClientId,
+               ClientSecret = _googleAuthenticationOptions.ClientSecret,
+               Code = serverAuthCode,
+               GrantType = GoogleAuthenticationConst.GrantType,
+               RedirectUri = GoogleAuthenticationConst.RedirectUri
             }
             );
         response.EnsureSuccessStatusCode();
 
-        var result = JsonSerializer.Deserialize<GoogleTokenResponse>(await response.Content.ReadAsStringAsync());
-        return await ValidateGoogleJwt(result?.id_token ?? "");
+        GoogleTokenResponse? result = JsonSerializer.Deserialize<GoogleTokenResponse>(await response.Content.ReadAsStringAsync());
+        return await ValidateGoogleJwt(result?.IdToken ?? "");
     }
 
     private async Task<string> ValidateGoogleJwt(string idToken)
     {
         ArgumentException.ThrowIfNullOrEmpty(idToken);
-        GoogleAuthenticationConfiguration configuration = new GoogleAuthenticationConfiguration();
-        var settings = new GoogleJsonWebSignature.ValidationSettings()
+        GoogleAuthenticationConfiguration configuration = new ();
+        GoogleJsonWebSignature.ValidationSettings settings = new ()
         {
             Audience = [configuration.ClientId],
         };
-        var payload = await GoogleJsonWebSignature.ValidateAsync(idToken, settings);
+        GoogleJsonWebSignature.Payload payload = await GoogleJsonWebSignature.ValidateAsync(idToken, settings);
         return payload.Subject;
     }
 }

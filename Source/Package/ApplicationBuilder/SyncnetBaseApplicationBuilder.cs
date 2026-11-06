@@ -6,9 +6,10 @@ using Microsoft.Extensions.Logging;
 
 namespace SyncnetPlatform.ApplicationBuilder;
 
-public abstract class SyncnetBaseApplicationBuilder<TBuilder, TApp> where TBuilder: SyncnetBaseApplicationBuilder<TBuilder,TApp>
+public abstract class SyncnetBaseApplicationBuilder<TBuilder, TApp>(string[] args)
+    where TBuilder : SyncnetBaseApplicationBuilder<TBuilder, TApp>
 {
-    protected readonly WebApplicationBuilder Builder;
+    protected readonly WebApplicationBuilder Builder = WebApplication.CreateBuilder(args);
     public ConfigurationManager Configuration => Builder.Configuration;
     public IServiceCollection Services => Builder.Services;
     public ILoggingBuilder Logging => Builder.Logging;
@@ -16,9 +17,5 @@ public abstract class SyncnetBaseApplicationBuilder<TBuilder, TApp> where TBuild
     public ConfigureHostBuilder Host => Builder.Host;
     public IWebHostEnvironment Environment => Builder.Environment;
 
-    protected SyncnetBaseApplicationBuilder(string[] args)
-    {
-        Builder = WebApplication.CreateBuilder(args);
-    }
     public abstract TApp Build();
 }
