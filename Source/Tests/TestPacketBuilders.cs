@@ -1,5 +1,6 @@
 using Google.FlatBuffers;
 using SyncnetPlatform.Network.Utils;
+using SyncnetPlatform.PacketBuilder;
 using SyncnetPlatform.Protocols.Generated;
 using System;
 using System.Collections.Generic;

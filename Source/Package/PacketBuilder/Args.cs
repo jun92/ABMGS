@@ -1,8 +1,7 @@
-using Orleans;
+using SyncnetPlatform.Network.Utils;
 using SyncnetPlatform.Protocols.Generated;
-using System;
 
-namespace SyncnetPlatform.Network.Utils;
+namespace SyncnetPlatform.PacketBuilder;
 
 
 // Player.fbs
