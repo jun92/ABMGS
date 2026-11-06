@@ -6,12 +6,13 @@ using SyncnetPlatform.Interfaces.Network.Sessions;
 using SyncnetPlatform.Network.Utils;
 using SyncnetPlatform.Protocols.Generated;
 using SyncnetPlatform.Repositories;
-using PacketBuilder = SyncnetPlatform.Network.Utils.SyncnetPacketBuilder;
+//using SyncnetPacketBuilder = SyncnetPlatform.Network.Utils.SyncnetPacketBuilder;
 using System.Threading.Channels;
 using System.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 using SyncnetPlatform.Actors.Components;
 using SyncnetPlatform.Interfaces.Network.Utils;
+using SyncnetPlatform.PacketBuilder;
 using System.Diagnostics.CodeAnalysis;
 
 namespace SyncnetPlatform.Actors;
@@ -137,7 +138,7 @@ public partial class PlayerActor(
             return PacketErrorCodes.PlayerOffline;
         }
         OnDirectDeliveryDataArgs data = new OnDirectDeliveryDataArgs(fromPlayerId, message, dataType);
-        await _sendQueueActor.Push(PacketBuilder.Build<OnDirectDeliveryDataArgs>(data));
+        await _sendQueueActor.Push(SyncnetPacketBuilder.Build<OnDirectDeliveryDataArgs>(data));
         return PacketErrorCodes.Success;
     }
 
@@ -150,7 +151,7 @@ public partial class PlayerActor(
         switch (updateReason)
         {
             case PlayRoomMemberUpdateReason.Join:
-                await _sendQueueActor.Push(PacketBuilder.Build<OnPlayerJoinRoomArgs>(
+                await _sendQueueActor.Push(SyncnetPacketBuilder.Build<OnPlayerJoinRoomArgs>(
                     new OnPlayerJoinRoomArgs(
                         playRoomMember.RoomId,
                         playRoomMember.PlayerId,
@@ -160,7 +161,7 @@ public partial class PlayerActor(
                     ));
                 break;
             case PlayRoomMemberUpdateReason.Leave:
-                await _sendQueueActor.Push(PacketBuilder.Build<OnPlayerLeaveRoomArgs>(
+                await _sendQueueActor.Push(SyncnetPacketBuilder.Build<OnPlayerLeaveRoomArgs>(
                     new OnPlayerLeaveRoomArgs(
                         playRoomMember.RoomId,
                         playRoomMember.PlayerId,
@@ -179,7 +180,7 @@ public partial class PlayerActor(
         _isDirtyPlayerData = playerCustomBehavior.PatchPlayerExtendData(patchData, _playerState);
 
         // deliver the data as it is to client.
-        byte[] dataToSend = PacketBuilder.Build(new OnPlayerExtendDataPatchedArgs(patchData));
+        byte[] dataToSend = SyncnetPacketBuilder.Build(new OnPlayerExtendDataPatchedArgs(patchData));
         await _sendQueueActor.Push(dataToSend);
     }
 
@@ -187,14 +188,14 @@ public partial class PlayerActor(
     public async ValueTask OnUpdatePlayRoomCustomState(Guid roomId, byte[] customState)
     {
         if (!_isOnline || _sendQueueActor == null) return;
-        await _sendQueueActor.Push(PacketBuilder.Build(new OnPlayRoomStateUpdateArgs(roomId, customState)));
+        await _sendQueueActor.Push(SyncnetPacketBuilder.Build(new OnPlayRoomStateUpdateArgs(roomId, customState)));
     }
 
     [OneWay]
     public async ValueTask OnPlayerActionToPlayRoomResult(Guid roomId, string resultType, byte[] resultParameters)
     {
         if (!_isOnline || _sendQueueActor == null) return;
-        await _sendQueueActor.Push(PacketBuilder.Build(new OnPlayerActionToPlayRoomResultArgs(resultType, resultParameters)));
+        await _sendQueueActor.Push(SyncnetPacketBuilder.Build(new OnPlayerActionToPlayRoomResultArgs(resultType, resultParameters)));
     }
     
     private readonly struct PendingPacket(byte[] data, Activity? queueActivity)

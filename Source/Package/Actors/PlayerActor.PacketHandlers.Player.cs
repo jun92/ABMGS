@@ -1,6 +1,7 @@
 using SyncnetPlatform.Extensions;
 using SyncnetPlatform.Network.Attributes;
 using SyncnetPlatform.Network.Utils;
+using SyncnetPlatform.PacketBuilder;
 using SyncnetPlatform.Protocols.Generated;
 
 namespace SyncnetPlatform.Actors;
