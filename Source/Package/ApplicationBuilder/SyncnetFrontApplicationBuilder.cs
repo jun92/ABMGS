@@ -11,9 +11,9 @@ public class SyncnetFrontApplicationBuilder(string[] args)
 {
     private readonly SyncnetBuilderOptions _options = new();
 
-    public SyncnetFrontApplicationBuilder ConfigureFront(Action<SyncnetBuilderOptions> opt)
+    public SyncnetFrontApplicationBuilder ConfigureFront(Action<SyncnetBuilderOptions> optionAction)
     {
-        opt(_options);
+        optionAction(_options);
         return this;
     }
 
