@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.DependencyInjection;
 using SyncnetPlatform.Actors;
 using SyncnetPlatform.ApplicationBuilder.Options;
@@ -52,7 +53,7 @@ public class SyncnetActorApplicationBuilder(string[] args)
             Builder.Services.AddTransient(typeof(IPlayRoomCustomEventHandler), playRoomCustomEventHandlerType);
             Builder.Services.AddTransient(typeof(IPlayRoomCustomState), playRoomCustomStateType);
         }
-        var webApp = Builder.Build();
+        WebApplication webApp = Builder.Build();
         return new SyncnetActorApplication(webApp, _options);
     }
 }
