@@ -4,5 +4,5 @@ namespace SyncnetPlatform.Interfaces.Network.Sessions;
 
 public interface IGameSessionService
 {
-    public Task StartGameSession(Guid uniquePlayerId, WebSocket webSocket);
+    Task StartGameSession(Guid uniquePlayerId, WebSocket webSocket);
 }

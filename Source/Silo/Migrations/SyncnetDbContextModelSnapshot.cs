@@ -63,13 +63,13 @@ namespace Silo.Migrations
                         .HasColumnName("win_count");
 
                     b.HasKey("Id")
-                        .HasName("pk_player_data");
+                        .HasName("pk_players");
 
                     b.HasIndex("PlayerId")
                         .IsUnique()
-                        .HasDatabaseName("ix_player_data_player_id");
+                        .HasDatabaseName("ix_players_player_id");
 
-                    b.ToTable("player_data", (string)null);
+                    b.ToTable("players", (string)null);
                 });
 
             modelBuilder.Entity("SyncnetPlatform.Databases.PlayerExternalIdentities", b =>
@@ -104,13 +104,13 @@ namespace Silo.Migrations
                         .HasColumnName("syncnet_id");
 
                     b.HasKey("Id")
-                        .HasName("pk_player_external_identities");
+                        .HasName("pk_external_identities");
 
                     b.HasIndex("IdProvider", "IdExternal")
                         .IsUnique()
-                        .HasDatabaseName("ix_player_external_identities_id_provider_id_external");
+                        .HasDatabaseName("ix_external_identities_id_provider_id_external");
 
-                    b.ToTable("player_external_identities", (string)null);
+                    b.ToTable("external_identities", (string)null);
                 });
 #pragma warning restore 612, 618
         }
