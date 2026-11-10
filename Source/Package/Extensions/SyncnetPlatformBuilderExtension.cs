@@ -19,6 +19,7 @@ using Serilog;
 using Serilog.Configuration;
 using StackExchange.Redis;
 using SyncnetPlatform.Authentication.GooglePlay;
+using SyncnetPlatform.Authentication.GuestAuth;
 using SyncnetPlatform.Authentication.SyncnetAuthProvider;
 using SyncnetPlatform.Databases;
 using SyncnetPlatform.Extensions.Options;

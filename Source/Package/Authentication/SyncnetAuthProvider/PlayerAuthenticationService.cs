@@ -1,4 +1,7 @@
-namespace SyncnetPlatform.Authentication.GooglePlay;
+using SyncnetPlatform.Authentication.GooglePlay;
+using SyncnetPlatform.Authentication.GuestAuth;
+
+namespace SyncnetPlatform.Authentication.SyncnetAuthProvider;
 public class PlayerAuthenticationService(
     IGooglePlayAuthenticationService googleAuthService,
     IGuestAuthenticationService guestAuthService)

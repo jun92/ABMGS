@@ -1,8 +1,9 @@
 using Microsoft.Extensions.Logging;
+using SyncnetPlatform.Authentication.GooglePlay;
 using SyncnetPlatform.Authentication.SyncnetAuthProvider;
 using SyncnetPlatform.Repositories;
 
-namespace SyncnetPlatform.Authentication.GooglePlay;
+namespace SyncnetPlatform.Authentication.GuestAuth;
 public class GuestAuthenticationService(
     ILogger<GuestAuthenticationService> logger,
     IExternalIdentityRepository externalIdentityRepository,
