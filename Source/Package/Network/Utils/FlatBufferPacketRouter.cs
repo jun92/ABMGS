@@ -17,7 +17,7 @@ using System.Threading.Tasks;
 
 namespace SyncnetPlatform.Network.Utils;
 
-public class FlatBufferPacketRouter : IPacketRouter
+public partial class FlatBufferPacketRouter : IPacketRouter
 {
     private record PacketHandlerInfo(Func<object, Task> HandlerFunc, string MethodName);
     private readonly ILogger<FlatBufferPacketRouter> _logger;
@@ -65,34 +65,49 @@ public class FlatBufferPacketRouter : IPacketRouter
     {
         foreach (MethodInfo method in typeof(PacketWrapper).GetMethods())
         {
-            if (method.Name.StartsWith(PacketSuffix.SystemPacket.ToString()))
+            if (!method.Name.StartsWith(nameof(PacketSuffix.SystemPacket)))
             {
-                if (Enum.TryParse(method.ReturnType.Name, out SystemPacket packetType))
-                {
-                    _paramExtractionFuncTable[packetType] = FunctionBuilder.BuildFunctionWithReturnType<PacketWrapper>(method);
-                    _logger.LogTrace("Found and stored the function for getting type of {PacketType}", packetType);
-                }
+                continue;
             }
+
+            if (!Enum.TryParse(method.ReturnType.Name, out SystemPacket packetType))
+            {
+                continue;
+            }
+
+            _paramExtractionFuncTable[packetType] = FunctionBuilder.BuildFunctionWithReturnType<PacketWrapper>(method);
+            LogFoundAndStoredTheFunctionForGettingTypeOfPackettype(packetType);
         }
     }
     public void BuildPacketHandlerFunctions<PacketHandlerType>(PacketHandlerType handler) where PacketHandlerType : IPacketHandler
     {
         foreach (MethodInfo method in handler.GetType().GetMethods())
         {
-            _logger.LogInformation("Processing method: {MethodName}", method.Name);
+            LogProcessingMethodMethodname(method.Name);
             PacketHandlerAttribute? attr = method.GetCustomAttribute<PacketHandlerAttribute>();
-            if (attr != null)
+            if (attr == null)
             {
-                if(Enum.TryParse(attr.PacketType.Name, out SystemPacket packetType))
-                {
-                    var methodName = $"{handler.GetType().Name}.{method.Name}";
-                    //_packetHandlerTable[packetType] = FunctionBuilder.BuildFunctionWithParameterType(handler, method);
-                    _packetHandlerTable[packetType] = new PacketHandlerInfo(FunctionBuilder.BuildFunctionWithParameterType(handler, method), methodName);
-                    _logger.LogInformation("Now binded the type of {PacketType} to the function: {MethodName}", packetType, method.Name);
-                }
+                continue;
             }
+
+            if (!Enum.TryParse(attr.PacketType.Name, out SystemPacket packetType))
+            {
+                continue;
+            }
+
+            string methodName = $"{handler.GetType().Name}.{method.Name}";
+            _packetHandlerTable[packetType] = new PacketHandlerInfo(FunctionBuilder.BuildFunctionWithParameterType(handler, method), methodName);
+            LogNowBindedTheTypeOfPackettypeToTheFunctionMethodname(packetType, method.Name);
         }
        
     }
 
+    [LoggerMessage(LogLevel.Trace, "Found and stored the function for getting type of {PacketType}")]
+    partial void LogFoundAndStoredTheFunctionForGettingTypeOfPackettype(SystemPacket packetType);
+
+    [LoggerMessage(LogLevel.Information, "Processing method: {MethodName}")]
+    partial void LogProcessingMethodMethodname(string methodName);
+
+    [LoggerMessage(LogLevel.Information, "Now binded the type of {PacketType} to the function: {MethodName}")]
+    partial void LogNowBindedTheTypeOfPackettypeToTheFunctionMethodname(SystemPacket packetType, string methodName);
 }
