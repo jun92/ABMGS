@@ -36,10 +36,11 @@ using System;
 using System.Collections.Generic;
 using System.Text;
 using System.Reflection;
+using ILogger = Microsoft.Extensions.Logging.ILogger;
 
 namespace SyncnetPlatform.Extensions;
 
-public static class SyncnetPlatformBuilderExtension
+public static partial class SyncnetPlatformBuilderExtension
 {
     extension(WebApplicationBuilder builder)
     {
@@ -121,10 +122,7 @@ public static class SyncnetPlatformBuilderExtension
         {
             opt.UseNpgsql(builder.Configuration.GetConnectionString("postgres"), optionBuilder =>
             {
-                if (hostAssemblyName is null)
-                    optionBuilder.MigrationsAssembly(typeof(SyncnetDbContext).Assembly.FullName); 
-                else
-                    optionBuilder.MigrationsAssembly(hostAssemblyName);
+                optionBuilder.MigrationsAssembly(hostAssemblyName ?? typeof(SyncnetDbContext).Assembly.FullName);
             });
         });
     }
@@ -296,10 +294,7 @@ public static class SyncnetPlatformBuilderExtension
                     .AddAspNetCoreInstrumentation(option =>
                     {
                         // /ws/gamesession shows whole life of the connection and it is meaningless.
-                        option.Filter = httpContext =>
-                        {
-                            return httpContext.Request.Path != Constants.Endpoints.GameSessionWebSocket;
-                        };
+                        option.Filter = httpContext => httpContext.Request.Path != Constants.Endpoints.GameSessionWebSocket;
                     })
                     .AddHttpClientInstrumentation()
                     .AddSource(Constants.Telemetry.TraceSource);
@@ -335,9 +330,10 @@ public static class SyncnetPlatformBuilderExtension
         app.MapOrleansDashboard();
         app.MapControllers();
 
-        app.Logger.LogInformation("Syncnet Frontend Application initialized for {ApplicationName} in {EnvironmentName}",
-            app.Environment.ApplicationName,
-            app.Environment.EnvironmentName);
+        app.Logger.LogSyncnetFrontendApplicationInitializedForApplicationnameInEnvironmentname(app.Environment.ApplicationName, app.Environment.EnvironmentName);
     }
+
+    [LoggerMessage(LogLevel.Information, "Syncnet Frontend Application initialized for {ApplicationName} in {EnvironmentName}")]
+    static partial void LogSyncnetFrontendApplicationInitializedForApplicationnameInEnvironmentname(this ILogger logger, string applicationName, string environmentName);
 }
 
