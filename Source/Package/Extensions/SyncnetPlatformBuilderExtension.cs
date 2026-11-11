@@ -41,32 +41,33 @@ namespace SyncnetPlatform.Extensions;
 
 public static class SyncnetPlatformBuilderExtension
 {
-    // For Clients
-    public static void AddSyncnetPlatformClient(
-        this WebApplicationBuilder builder, 
-        Action<SyncnetLoggerOption>? loggerAction = null,
-        Action<SyncnetTelemetryOption>? telemetryAction = null)
+    extension(WebApplicationBuilder builder)
     {
-        AddSyncnetPlatformCommon(builder, loggerAction, telemetryAction);
+        // For Clients
+        public void AddSyncnetPlatformClient(Action<SyncnetLoggerOption>? loggerAction = null,
+            Action<SyncnetTelemetryOption>? telemetryAction = null)
+        {
+            AddSyncnetPlatformCommon(builder, loggerAction, telemetryAction);
        
-        builder.Services.AddHttpClient();
-        ConfigureAuthentication(builder);
-        ConfigureOrleansAsClient(builder);
-    }
-    public static void AddSyncnetPlatformSilo(
-        this WebApplicationBuilder builder, 
-        Action<SyncnetLoggerOption>? loggerAction = null,
-        Action<SyncnetTelemetryOption>? telemetryAction = null,
-        string? hostAssemblyName = null)
-    {
+            builder.Services.AddHttpClient();
+            ConfigureAuthentication(builder);
+            ConfigureOrleansAsClient(builder);
+        }
 
-        //storing calling assembly name 
-        //string? hostAssemblyName = Assembly.GetCallingAssembly()!.GetName().FullName;
+        public void AddSyncnetPlatformSilo(Action<SyncnetLoggerOption>? loggerAction = null,
+            Action<SyncnetTelemetryOption>? telemetryAction = null,
+            string? hostAssemblyName = null)
+        {
 
-        AddSyncnetPlatformCommon(builder, loggerAction, telemetryAction);
-        ConfigureOrleansAsSilo(builder);
-        SyncnetPlatformSiloDbContext(builder, hostAssemblyName);
+            //storing calling assembly name 
+            //string? hostAssemblyName = Assembly.GetCallingAssembly()!.GetName().FullName;
+
+            AddSyncnetPlatformCommon(builder, loggerAction, telemetryAction);
+            ConfigureOrleansAsSilo(builder);
+            SyncnetPlatformSiloDbContext(builder, hostAssemblyName);
+        }
     }
+
     private static void AddSyncnetPlatformCommon(
         WebApplicationBuilder builder, 
         Action<SyncnetLoggerOption>? loggerAction = null,
