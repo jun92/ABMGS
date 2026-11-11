@@ -39,7 +39,7 @@ public class GameSessionService(
     public async Task PushDataAsync(byte[] data)
     {
         ActivityContext parentContext = default;
-        if( RequestContext.Get("traceparent") is string traceparent && ActivityContext.TryParse(traceparent, null, out var parsedContext))
+        if( RequestContext.Get("traceparent") is string traceparent && ActivityContext.TryParse(traceparent, null, out ActivityContext parsedContext))
         {
             parentContext = parsedContext;
         }
@@ -97,18 +97,18 @@ public class GameSessionService(
     }
     protected void RunSendingLoopTask(WebSocket socket, CancellationToken sendLoopExitToken)
     {
-        _sendLoopTask = Task.Run(() => SendDataLoop(socket, _sendingQueueChannel, sendLoopExitToken));
+        _sendLoopTask = Task.Run(() => SendDataLoop(socket, _sendingQueueChannel, sendLoopExitToken), sendLoopExitToken);
     }
 
     protected async Task RegisterObserverForSendDataEvent(Guid playerId)
     {
         _sendDataObserver = clusterClient.CreateObjectReference<ISendQueueObserver>(this);
-        var sendDataGrain = clusterClient.GetGrain<ISendQueueActor>(playerId);
+        ISendQueueActor sendDataGrain = clusterClient.GetGrain<ISendQueueActor>(playerId);
         await sendDataGrain.Register(_sendDataObserver);
     }
     protected async Task UnregisterObserver(Guid playerId)
     {
-        var sendDataGrain = clusterClient.GetGrain<ISendQueueActor>(playerId);
+        ISendQueueActor sendDataGrain = clusterClient.GetGrain<ISendQueueActor>(playerId);
         await sendDataGrain.Unregister();
         if (_sendDataObserver is { } sdo) clusterClient.DeleteObjectReference<ISendQueueObserver>(sdo);
         _sendDataObserver = null;
@@ -191,19 +191,19 @@ public class GameSessionService(
             syncnetMetricsService.RemoveConnection();
         }
     }
-    public async Task StartGameSession(Guid uniquePlayerId, WebSocket SocketObject)
+    public async Task StartGameSession(Guid uniquePlayerId, WebSocket socketObject)
     {
-        ArgumentNullException.ThrowIfNull(SocketObject);
+        ArgumentNullException.ThrowIfNull(socketObject);
         uniquePlayerId.ThrowIfInvalidGuid();
         
-        using var mainLoopExitTokenCts = new CancellationTokenSource();
+        using CancellationTokenSource mainLoopExitTokenCts = new CancellationTokenSource();
         var mainLoopExitToken = mainLoopExitTokenCts.Token;
         
         try
         {
             await RegisterObserverForSendDataEvent(uniquePlayerId);
-            RunSendingLoopTask(SocketObject, mainLoopExitToken);
-            await RunGameLoop(uniquePlayerId, SocketObject, mainLoopExitToken);
+            RunSendingLoopTask(socketObject, mainLoopExitToken);
+            await RunGameLoop(uniquePlayerId, socketObject, mainLoopExitToken);
         }
         catch(Exception ex)
         {
@@ -214,7 +214,7 @@ public class GameSessionService(
         {
             await FlushSendQueue();
             await UnregisterObserver(uniquePlayerId);
-            await ShutdownSocket(SocketObject);
+            await ShutdownSocket(socketObject);
         }
     }
 
