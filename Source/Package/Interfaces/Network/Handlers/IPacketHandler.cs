@@ -1,7 +1,4 @@
 namespace SyncnetPlatform.Interfaces.Network.Handlers;
 
-public interface IPacketHandler
-{
-
-}
+public interface IPacketHandler {}
 

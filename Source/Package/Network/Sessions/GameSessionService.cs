@@ -57,11 +57,11 @@ public class GameSessionService(
     {
         try
         {
-            await foreach (var pending in channel.Reader.ReadAllAsync(sendLoopExitToken))
+            await foreach (PendingSendPacket pending in channel.Reader.ReadAllAsync(sendLoopExitToken))
             {
                 if (socket.State != WebSocketState.Open) break;
 
-                using var sendActivity = SyncnetTelemetry.Trace.StartActivity(
+                using Activity? sendActivity = SyncnetTelemetry.Trace.StartActivity(
                     "SendResponse", 
                     ActivityKind.Internal, 
                     parentContext: pending.ParentContext);
@@ -120,7 +120,7 @@ public class GameSessionService(
         await playerActor.SetOnline(true);
 
         byte[] receiveBuffer = new byte[4096];
-        using var ms = new MemoryStream();
+        using MemoryStream ms = new MemoryStream();
         bool exitLoop = false;
 
         syncnetMetricsService.AddConnection();
