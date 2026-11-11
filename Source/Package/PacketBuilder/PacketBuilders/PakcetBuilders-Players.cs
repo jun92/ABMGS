@@ -10,9 +10,9 @@ internal class ReqDirectDeliveryDataPacketBuilder : PacketBABuilder<ReqDirectDel
 {
     public override byte[] Build(ReqDirectDeliveryDataArgs args)
     {
-        var builder = CreateBuilder();
+        FlatBufferBuilder builder = CreateBuilder();
 
-        var m = builder.CreateString(args.Message);
+        StringOffset m = builder.CreateString(args.Message);
 
         ReqDirectDeliveryData.StartReqDirectDeliveryData(builder);
         ReqDirectDeliveryData.AddToPlayerId(builder, args.ToPlayerId.ToGuidType(builder));
@@ -30,8 +30,8 @@ internal class ResDirectDeliveryDataPacketBuilder : PacketBABuilder<ResDirectDel
 {
     public override byte[] Build(ResDirectDeliveryDataArgs args)
     {
-        var builder = CreateBuilder();
-        var data = ResDirectDeliveryData.CreateResDirectDeliveryData(
+        FlatBufferBuilder builder = CreateBuilder();
+        Offset<ResDirectDeliveryData> data = ResDirectDeliveryData.CreateResDirectDeliveryData(
             builder, 
             args.ErrorCode);
         return Wrap(builder, SystemPacket.ResDirectDeliveryData, data.Value);
@@ -42,7 +42,7 @@ internal class OnDirectDeliveryDataPacketBuilder : PacketBABuilder<OnDirectDeliv
 {
     public override byte[] Build(OnDirectDeliveryDataArgs args)
     {
-        var builder = CreateBuilder();
+        FlatBufferBuilder builder = CreateBuilder();
         StringOffset messageOffset = builder.CreateString(args.Message);
         OnDirectDeliveryData.StartOnDirectDeliveryData(builder);
         OnDirectDeliveryData.AddFromPlayerId(builder, args.FromPlayerId.ToGuidType(builder));
@@ -60,7 +60,7 @@ internal class OnPlayerExtendDataPatchedPacketBuilder : PacketBABuilder<OnPlayer
 {
     public override byte[] Build(OnPlayerExtendDataPatchedArgs args)
     {
-        var builder = CreateBuilder();
+        FlatBufferBuilder builder = CreateBuilder();
         VectorOffset dataOffset =
             OnPlayerExtendDataPatched.CreatePatchedPlayerDataVector(builder, args.PatchedPlayerData);
         OnPlayerExtendDataPatched.StartOnPlayerExtendDataPatched(builder);

@@ -18,7 +18,7 @@ public class RdbPlayerModelRepository(
 
     public async Task<PlayerState> GetOrCreate(Guid playerId, string playerName = "")
     {
-        await using var dbContext = await dbContextFactory.CreateDbContextAsync();
+        await using SyncnetDbContext dbContext = await dbContextFactory.CreateDbContextAsync();
         PlayerData? playerData = await dbContext.Players.Where(w => w.PlayerId == playerId).FirstOrDefaultAsync();
         if (playerData == null) 
         {
@@ -37,8 +37,8 @@ public class RdbPlayerModelRepository(
             PlayerId = playerData.PlayerId,
             PlayerName = playerData.PlayerName
         };
-        var IndexerPropertyNames = PlayerModelMetadataCache.GetIndexerPropertyNames(dbContext);
-        foreach (var key in IndexerPropertyNames)
+        IReadOnlyList<string> indexerPropertyNames = PlayerModelMetadataCache.GetIndexerPropertyNames(dbContext);
+        foreach (string key in indexerPropertyNames)
         {
             state[key] = playerData[key];
         }
@@ -47,7 +47,7 @@ public class RdbPlayerModelRepository(
 
     public async Task<PlayerState> Update(PlayerState playerState)
     {
-        await using var dbContext = await dbContextFactory.CreateDbContextAsync();
+        await using SyncnetDbContext dbContext = await dbContextFactory.CreateDbContextAsync();
 
         var playerData = await dbContext.Players.FindAsync(playerState.Id);
         if(playerData == null)
@@ -56,9 +56,9 @@ public class RdbPlayerModelRepository(
         }
 
         playerData.PlayerName = playerState.PlayerName;
-        var IndexerPropertyNames = PlayerModelMetadataCache.GetIndexerPropertyNames(dbContext);
+        IReadOnlyList<string> indexerPropertyNames = PlayerModelMetadataCache.GetIndexerPropertyNames(dbContext);
 
-        foreach (var key in IndexerPropertyNames)
+        foreach (string key in indexerPropertyNames)
         {
             playerData[key] = playerState[key];
         }

@@ -11,32 +11,24 @@ using System.Threading.Tasks;
 
 namespace SyncnetPlatform.Utils.Telemetry;
 
-public class SyncnetIncomingGrainCallFilter : IIncomingGrainCallFilter
+public class SyncnetIncomingGrainCallFilter(
+    ILogger<SyncnetIncomingGrainCallFilter> logger,
+    SyncnetMetricsService metricsService)
+    : IIncomingGrainCallFilter
 {
-    private readonly ILogger<SyncnetIncomingGrainCallFilter> _logger;
-    private static readonly ConcurrentDictionary<(MethodInfo, Type), CallMetadata> _callMetadata = new();
-    private readonly SyncnetMetricsService _metricsService;
-
-    public SyncnetIncomingGrainCallFilter(ILogger<SyncnetIncomingGrainCallFilter> logger, SyncnetMetricsService metricsService)
-    {
-        _logger = logger;
-        _metricsService = metricsService;
-    }
-
+    private readonly ILogger<SyncnetIncomingGrainCallFilter> _logger = logger;
+    private static readonly ConcurrentDictionary<(MethodInfo, Type), CallMetadata> CallMetadata = new();
 
 
     public async Task Invoke(IIncomingGrainCallContext context)
     {
-        var grainNamespace = context.Grain.GetType().Namespace;
+        string? grainNamespace = context.Grain.GetType().Namespace;
         if (grainNamespace == null || !grainNamespace.StartsWith("SyncnetPlatform"))
         {
             await context.Invoke();
             return;
         }
-        var metadata = _callMetadata.GetOrAdd((context.InterfaceMethod, context.Grain.GetType()), key =>
-        {
-            return new CallMetadata(key.Item1, key.Item2);
-        });
+        CallMetadata metadata = CallMetadata.GetOrAdd((context.InterfaceMethod, context.Grain.GetType()), key => new CallMetadata(key.Item1, key.Item2));
 
         ActivityContext parentContext = default;
         if (RequestContext.Get("traceparent") is string traceparent && ActivityContext.TryParse(traceparent, null, out var parsedContext))
@@ -44,7 +36,7 @@ public class SyncnetIncomingGrainCallFilter : IIncomingGrainCallFilter
             parentContext = parsedContext;
 
         }
-        using var activity = SyncnetTelemetry.Trace.StartActivity(metadata.ActivityName, ActivityKind.Server, parentContext);
+        using Activity? activity = SyncnetTelemetry.Trace.StartActivity(metadata.ActivityName, ActivityKind.Server, parentContext);
         if (activity != null)
         {
             activity.SetTag("orleans.grain.type", metadata.GrainType);
@@ -59,7 +51,7 @@ public class SyncnetIncomingGrainCallFilter : IIncomingGrainCallFilter
         finally
         {
             double elapsedMs = Stopwatch.GetElapsedTime(startTime).TotalMilliseconds;
-            _metricsService.RecordGrainCall(metadata.GrainType, metadata.MethodName, elapsedMs);
+            metricsService.RecordGrainCall(metadata.GrainType, metadata.MethodName, elapsedMs);
         }
     }
 }

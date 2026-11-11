@@ -5,14 +5,16 @@ namespace SyncnetPlatform.Network.Sessions;
 public class SendQueueActor : Grain, ISendQueueActor
 {
     private ISendQueueObserver? _sendQueueObserver = null;
-    public async Task Register(ISendQueueObserver observer)
+    public Task Register(ISendQueueObserver observer)
     {
         _sendQueueObserver = observer;
+        return Task.CompletedTask;
     }
 
-    public async Task Unregister()
+    public Task Unregister()
     {
         _sendQueueObserver = null;
+        return Task.CompletedTask;
     }
 
     public async Task Push(byte[] data)
