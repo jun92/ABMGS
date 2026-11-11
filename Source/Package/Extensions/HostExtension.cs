@@ -12,8 +12,8 @@ public static class IHostExtension
 {
     public static IHost SyncnetDbMigrate(this IHost host)
     {
-        using var scope = host.Services.CreateScope();
-        var db = scope.ServiceProvider.GetRequiredService<SyncnetDbContext>();
+        using IServiceScope scope = host.Services.CreateScope();
+        SyncnetDbContext db = scope.ServiceProvider.GetRequiredService<SyncnetDbContext>();
         db.Database.Migrate();
         return host;
     }
