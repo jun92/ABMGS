@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore.Metadata;
 using SyncnetPlatform.Databases;
 
 namespace SyncnetPlatform.Repositories;
@@ -13,7 +14,7 @@ public static class PlayerModelMetadataCache
         {
             if(_indexerPropertyNames == null)
             {
-                var entityType = dbContext.Model.FindEntityType(typeof(PlayerData));
+                IEntityType? entityType = dbContext.Model.FindEntityType(typeof(PlayerData));
                 _indexerPropertyNames = entityType?.GetProperties()
                     .Where(p => p.IsIndexerProperty())
                     .Select(p => p.Name)

@@ -31,7 +31,7 @@ public static class FunctionBuilder
 
         Expression packetHandlerInstanceExpression = Expression.Constant(classInstance, classInstance.GetType());
         ParameterExpression parameter = Expression.Parameter(typeof(object));
-        var convertedParamExpression = Expression.Convert(parameter, packetHandlerAttribute.PacketType);
+        UnaryExpression convertedParamExpression = Expression.Convert(parameter, packetHandlerAttribute.PacketType);
 
         MethodCallExpression methodCallExpression = Expression.Call(
             packetHandlerInstanceExpression,
@@ -39,7 +39,7 @@ public static class FunctionBuilder
             convertedParamExpression
             );
 
-        var lambda = Expression.Lambda<Func<object, Task>>(methodCallExpression, parameter);
+        Expression<Func<object, Task>> lambda = Expression.Lambda<Func<object, Task>>(methodCallExpression, parameter);
 
         return lambda.Compile();
     }

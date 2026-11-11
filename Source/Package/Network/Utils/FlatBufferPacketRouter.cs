@@ -17,45 +17,42 @@ using System.Threading.Tasks;
 
 namespace SyncnetPlatform.Network.Utils;
 
-public partial class FlatBufferPacketRouter : IPacketRouter
+public partial class FlatBufferPacketRouter(
+    ILogger<FlatBufferPacketRouter> logger,
+    SyncnetMetricsService metricsService)
+    : IPacketRouter
 {
     private record PacketHandlerInfo(Func<object, Task> HandlerFunc, string MethodName);
-    private readonly ILogger<FlatBufferPacketRouter> _logger;
-    private readonly SyncnetMetricsService _metricsService;
-    private static readonly ConcurrentDictionary<SystemPacket, string> _packetTypeNames = new();
+
+    private static readonly ConcurrentDictionary<SystemPacket, string> PacketTypeNames = new();
     private readonly Dictionary<SystemPacket, PacketHandlerInfo> _packetHandlerTable = [];
     private readonly Dictionary<SystemPacket, Func<PacketWrapper, object>> _paramExtractionFuncTable = [];
 
-    public FlatBufferPacketRouter(ILogger<FlatBufferPacketRouter> logger, SyncnetMetricsService metricsService)
-    {
-        _logger = logger;
-        _metricsService = metricsService;
-    }
     public async Task Execute(PacketWrapper packetWrapper)
     {
-        if(_paramExtractionFuncTable.TryGetValue(packetWrapper.SystemPacketType, out var paramGetfunc))
+        if(_paramExtractionFuncTable.TryGetValue(packetWrapper.SystemPacketType, out Func<PacketWrapper, object>? paramGetfunc))
         {
             if(_packetHandlerTable.TryGetValue(packetWrapper.SystemPacketType, out var handlerInfo))
             {
-                var packetName = _packetTypeNames.GetOrAdd(packetWrapper.SystemPacketType, t => t.ToString());
-                using var methodActivity = SyncnetTelemetry.Trace.StartActivity(handlerInfo.MethodName, ActivityKind.Internal);
+                string packetName = PacketTypeNames.GetOrAdd(packetWrapper.SystemPacketType, t => t.ToString());
+                using Activity? methodActivity = SyncnetTelemetry.Trace.StartActivity(handlerInfo.MethodName, ActivityKind.Internal);
                 methodActivity?.SetTag("packet.type", packetName);
 
                 long startTime = Stopwatch.GetTimestamp();
                 try
                 {
                     await handlerInfo.HandlerFunc(paramGetfunc(packetWrapper));
-                    _metricsService.RecordPacketProcessed(packetName, Stopwatch.GetElapsedTime(startTime).TotalMilliseconds, "Success");
+                    metricsService.RecordPacketProcessed(packetName, Stopwatch.GetElapsedTime(startTime).TotalMilliseconds, "Success");
                 }
                 catch (Exception)
                 {
-                    _metricsService.RecordPacketProcessed(packetName, Stopwatch.GetElapsedTime(startTime).TotalMilliseconds, "Error");
+                    metricsService.RecordPacketProcessed(packetName, Stopwatch.GetElapsedTime(startTime).TotalMilliseconds, "Error");
                     throw;
                 }
                 return;
             }
         }
-        _logger.LogError("Not found the handler function for type of {PacketType}", packetWrapper.SystemPacketType);
+        logger.LogError("Not found the handler function for type of {PacketType}", packetWrapper.SystemPacketType);
     }
     public Task Execute(object packet)
     {
