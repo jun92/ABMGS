@@ -1,13 +1,11 @@
 using Google.FlatBuffers;
-using Orleans.Concurrency;
-using SyncnetPlatform.Extensions;
 using TGame.Packets;
 
 namespace SyncnetPlatform.Tests;
 
-public partial class ABMGS_TestMain
+public abstract partial class TestBase
 {
-    private static byte[] BuildTGameReqActionSetReady(Guid playerId, bool readyState)
+    protected static byte[] BuildTGameReqActionSetReady(Guid playerId, bool readyState)
     {
         FlatBufferBuilder builder = new(512);
 
@@ -21,7 +19,7 @@ public partial class ABMGS_TestMain
         return builder.SizedByteArray();
     }
 
-    private static byte[] BuildTGameReqActionPutMarker(Guid playerId, int x, int y)
+    protected static byte[] BuildTGameReqActionPutMarker(Guid playerId, int x, int y)
     {
         FlatBufferBuilder builder = new(512);
         StringOffset playerIdOffset = builder.CreateString(playerId.ToString());

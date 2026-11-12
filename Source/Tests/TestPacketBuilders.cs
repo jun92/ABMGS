@@ -1,23 +1,19 @@
 using Google.FlatBuffers;
-using SyncnetPlatform.Network.Utils;
 using SyncnetPlatform.PacketBuilder;
 using SyncnetPlatform.Protocols.Generated;
-using System;
-using System.Collections.Generic;
-using System.Text;
-using Xunit;
 
 
 namespace SyncnetPlatform.Tests;
 
-public partial class ABMGS_TestMain : IAsyncLifetime
+public abstract partial class TestBase : IAsyncLifetime
 {
     private static void VerifyPacket(byte[] data, SystemPacket expected)
     {
         PacketWrapper verifyPacket = PacketWrapper.GetRootAsPacketWrapper(new ByteBuffer(data));
         Assert.Equal(expected, verifyPacket.SystemPacketType);
     }
-    private static byte[] BuildPingPacket(int seq = 1)
+
+    protected static byte[] BuildPingPacket(int seq = 1)
     {
         byte[] dataToSend = SyncnetPacketBuilder.Build<PingArgs>(new PingArgs(seq));
         PacketWrapper verifyPacket = PacketWrapper.GetRootAsPacketWrapper(new ByteBuffer(dataToSend));
@@ -25,14 +21,15 @@ public partial class ABMGS_TestMain : IAsyncLifetime
         return dataToSend;
     }
 
-    private static byte[] BuildUpdatePlayerNamePacket(string newName)
+    protected static byte[] BuildUpdatePlayerNamePacket(string newName)
     {
         byte[] dataToSend = SyncnetPacketBuilder.Build<ReqUpdatePlayerNameArgs>(new ReqUpdatePlayerNameArgs(newName));
         PacketWrapper verifyPacket = PacketWrapper.GetRootAsPacketWrapper(new ByteBuffer(dataToSend));
         Assert.Equal(SystemPacket.ReqUpdatePlayerName, verifyPacket.SystemPacketType);
         return dataToSend;
     }
-    private static byte[] BuildReqUserInfoPacket()
+
+    protected static byte[] BuildReqUserInfoPacket()
     {
         byte[] dataToSend = SyncnetPacketBuilder.Build<ReqUserInfoArgs>(new ReqUserInfoArgs());
         PacketWrapper verifyPacket = PacketWrapper.GetRootAsPacketWrapper(new ByteBuffer(dataToSend));
@@ -40,7 +37,7 @@ public partial class ABMGS_TestMain : IAsyncLifetime
         return dataToSend;
     }
 
-    private static byte[] BuildReqDirectDeliveryDataPacket(Guid toPlayerId, string message, DirectDeliveryDataType dateType)
+    protected static byte[] BuildReqDirectDeliveryDataPacket(Guid toPlayerId, string message, DirectDeliveryDataType dateType)
     {
         byte[] dataToSend = SyncnetPacketBuilder.Build<ReqDirectDeliveryDataArgs>(
             new ReqDirectDeliveryDataArgs(toPlayerId, message, dateType)
@@ -50,7 +47,7 @@ public partial class ABMGS_TestMain : IAsyncLifetime
         return dataToSend;
     }
 
-    private static byte[] BuildReqCreatePlayRoomPacket(
+    protected static byte[] BuildReqCreatePlayRoomPacket(
         string playRoomName, 
         bool isPrivate = false, 
         string password ="", 
@@ -65,7 +62,7 @@ public partial class ABMGS_TestMain : IAsyncLifetime
         return dataToSend;
     }
 
-    private static byte[] BuildReqLeavelPlayRoomPacket(Guid roomId)
+    protected static byte[] BuildReqLeavelPlayRoomPacket(Guid roomId)
     {
         byte[] dataToSend = SyncnetPacketBuilder.Build<ReqLeaveRoomArgs>(new ReqLeaveRoomArgs(roomId));
         PacketWrapper verifyPacket = PacketWrapper.GetRootAsPacketWrapper(new ByteBuffer(dataToSend));
@@ -73,7 +70,7 @@ public partial class ABMGS_TestMain : IAsyncLifetime
         return dataToSend;
     }
 
-    private static byte[] BuildReqJoinPlayRoomPacket(Guid roomId)
+    protected static byte[] BuildReqJoinPlayRoomPacket(Guid roomId)
     {
         byte[] dataToSend = SyncnetPacketBuilder.Build<ReqJoinRoomArgs>(new ReqJoinRoomArgs(roomId, ""));
         PacketWrapper verifyPacket = PacketWrapper.GetRootAsPacketWrapper(new ByteBuffer(dataToSend));
@@ -81,7 +78,7 @@ public partial class ABMGS_TestMain : IAsyncLifetime
         return dataToSend;
     }
 
-    private static byte[] BuildReqPlayerListInRoomPacket(Guid roomId)
+    protected static byte[] BuildReqPlayerListInRoomPacket(Guid roomId)
     {
         byte[] dataToSend = SyncnetPacketBuilder.Build<ReqPlayerListInRoomArgs>(new ReqPlayerListInRoomArgs(roomId));
         VerifyPacket(dataToSend, SystemPacket.ReqPlayerListInRoom);
@@ -98,7 +95,7 @@ public partial class ABMGS_TestMain : IAsyncLifetime
         return dataToSend;
     }
 
-    private static byte[] BuildReqPlayerActionToPlayRoom(Guid roomId, string actionType, byte[] actionParameters)
+    protected static byte[] BuildReqPlayerActionToPlayRoom(Guid roomId, string actionType, byte[] actionParameters)
     {
         ReqPlayerActionToPlayRoomArgs reqPlayerActionToPlayRoom = new(roomId, actionType, actionParameters);
         byte[] dataToSend = SyncnetPacketBuilder.Build<ReqPlayerActionToPlayRoomArgs>(reqPlayerActionToPlayRoom);

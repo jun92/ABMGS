@@ -1,29 +1,22 @@
 using Google.FlatBuffers;
 using SyncnetPlatform.Protocols.Generated;
-using System;
-using System.Collections.Generic;
-using System.Linq;
 using System.Net.WebSockets;
-using System.Text;
 using System.Text.Json;
-using System.Threading;
-using System.Threading.Tasks;
-using Xunit;
 
 namespace SyncnetPlatform.Tests;
-public partial class ABMGS_TestMain : IAsyncLifetime
+public abstract partial class TestBase : IAsyncLifetime
 {
-
-    private async Task<(WebSocketReceiveResult, PacketWrapper)> SendAndReceive(ClientWebSocket client, byte[] packet)
+    protected async Task<(WebSocketReceiveResult, PacketWrapper)> SendAndReceive(ClientWebSocket client, byte[] packet)
     {
         await SendDataAsync(client, packet);
         return await ReceiveAsync(client);
     }
-    private async Task<(WebSocketReceiveResult, PacketWrapper)> ReceiveAsync(ClientWebSocket client)
+
+    protected async Task<(WebSocketReceiveResult, PacketWrapper)> ReceiveAsync(ClientWebSocket client)
     {
         byte[] receiveBuffer = new byte[4096];
-        WebSocketReceiveResult result = await client.ReceiveAsync(new ArraySegment<byte>(receiveBuffer), defaultTimeoutToken.Token);
-        Assert.False(defaultTimeoutToken.IsCancellationRequested);
+        WebSocketReceiveResult result = await client.ReceiveAsync(new ArraySegment<byte>(receiveBuffer), _defaultTimeoutToken.Token);
+        Assert.False(_defaultTimeoutToken.IsCancellationRequested);
         Assert.True(result.EndOfMessage);
         Assert.NotEqual(0, result.Count);
         PacketWrapper packetWrapper = AsPacketWrapper(receiveBuffer, result.Count);
@@ -38,16 +31,17 @@ public partial class ABMGS_TestMain : IAsyncLifetime
         Assert.Equal(WebSocketState.Open, wsClient.State);
         return wsClient;
     }
-    private async Task CloseAuthoredWebSocket(ClientWebSocket socket)
+
+    protected async Task CloseAuthoredWebSocket(ClientWebSocket socket)
     {
         await socket.CloseAsync(WebSocketCloseStatus.NormalClosure, "Good Bye", CancellationToken.None);
     }
 
-    private async Task<ClientWebSocket> CreateAuthoredWebSocket(string? id = null)
+    protected async Task<ClientWebSocket> CreateAuthoredWebSocket(string? id = null)
     {
-        var wsUri = new UriBuilder(_frontendHttpClient.BaseAddress!)
+        var wsUri = new UriBuilder(FrontendHttpClient.BaseAddress!)
         {
-            Scheme = _frontendHttpClient.BaseAddress!.Scheme == "https" ? "wss" : "ws",
+            Scheme = FrontendHttpClient.BaseAddress!.Scheme == "https" ? "wss" : "ws",
             Path = "/ws/gamesession"
         }.Uri;
         var token = await GetGuestAuthToken(id);
@@ -58,13 +52,14 @@ public partial class ABMGS_TestMain : IAsyncLifetime
     {
         string guestId = id ?? CreateRandomString(6);
 
-        var response = await _frontendHttpClient.PostAsync($"/api/auth/token/guest/{guestId}", null);
+        var response = await FrontendHttpClient.PostAsync($"/api/auth/token/guest/{guestId}", null);
         response.EnsureSuccessStatusCode();
         string token = await response.Content.ReadAsStringAsync();
 
         return JsonSerializer.Deserialize<string>(token) ?? throw new InvalidOperationException("Received null or invalid token from authentication service.");
     }
-    private string CreateRandomString(int length)
+
+    protected string CreateRandomString(int length)
     {
         return new string(
             Enumerable
@@ -74,7 +69,7 @@ public partial class ABMGS_TestMain : IAsyncLifetime
     }
 
 
-    private async Task SendDataAsync(ClientWebSocket client, byte[] dataToSend)
+    protected async Task SendDataAsync(ClientWebSocket client, byte[] dataToSend)
     {
         await client.SendAsync(new ArraySegment<byte>(dataToSend), WebSocketMessageType.Binary, true, CancellationToken.None);
     }

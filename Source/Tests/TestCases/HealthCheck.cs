@@ -1,12 +1,15 @@
 
-namespace SyncnetPlatform.Tests;
+using Xunit.Abstractions;
 
-public partial class ABMGS_TestMain : IAsyncLifetime
+namespace SyncnetPlatform.Tests.TestCases;
+
+[Collection("AspireCollection")]
+public class HealthCheckTest(AspireAppFixture fixture, ITestOutputHelper output) : TestBase(fixture, output)
 {
     [Fact]
     public async Task HeathCheck()
     {
-        var response = await _frontendHttpClient.GetAsync("/api/healthy");
+        HttpResponseMessage response = await FrontendHttpClient.GetAsync("/api/healthy");
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     }
 }

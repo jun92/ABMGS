@@ -1,19 +1,19 @@
 using SyncnetPlatform.Extensions;
 using SyncnetPlatform.Protocols.Generated;
-using System;
 using System.Net.WebSockets;
-using System.Threading.Tasks;
-using Xunit;
+using Xunit.Abstractions;
 
-namespace SyncnetPlatform.Tests;
-public partial class ABMGS_TestMain : IAsyncLifetime
+namespace SyncnetPlatform.Tests.TestCases;
+  
+[Collection("AspireCollection")]
+public class PlayRoomTests(AspireAppFixture fixture, ITestOutputHelper output) : TestBase(fixture, output)
 {
     [Fact]
     public async Task PlayroomCreationAndDestructionTest()
     {
-        var wsClient = await CreateAuthoredWebSocket();
+        ClientWebSocket wsClient = await CreateAuthoredWebSocket();
         // Enter
-        var (result, packetWrapper) = await SendAndReceive(wsClient, BuildReqCreatePlayRoomPacket("CreateRoomTestTitle"));
+        (WebSocketReceiveResult result, PacketWrapper packetWrapper) = await SendAndReceive(wsClient, BuildReqCreatePlayRoomPacket("CreateRoomTestTitle"));
         Assert.Equal(SystemPacket.ResCreateRoom, packetWrapper.SystemPacketType);
         Assert.Equal(PacketErrorCodes.Success, packetWrapper.SystemPacketAsResCreateRoom().Result);
         
@@ -44,10 +44,10 @@ public partial class ABMGS_TestMain : IAsyncLifetime
     [Fact]
     public async Task PlayroomNotExistingFailTest()
     {
-        var wsClient = await CreateAuthoredWebSocket();
+        ClientWebSocket wsClient = await CreateAuthoredWebSocket();
 
         Guid roomId = Guid.NewGuid();
-        var (result, packetWrapper) = await SendAndReceive(wsClient, BuildReqJoinPlayRoomPacket(roomId));
+        (WebSocketReceiveResult result, PacketWrapper packetWrapper) = await SendAndReceive(wsClient, BuildReqJoinPlayRoomPacket(roomId));
         Assert.Equal(SystemPacket.ResJoinRoom, packetWrapper.SystemPacketType);
         Assert.Equal(PacketErrorCodes.RoomNotFound, packetWrapper.SystemPacketAsResJoinRoom().Result);
 
@@ -57,8 +57,8 @@ public partial class ABMGS_TestMain : IAsyncLifetime
     [Fact]
     public async Task TwoPlayersJoinPlayRoomTest()
     {
-        var wsClientOwner = await CreateAuthoredWebSocket();
-        var wsClientJoiner = await CreateAuthoredWebSocket();
+        ClientWebSocket wsClientOwner = await CreateAuthoredWebSocket();
+        ClientWebSocket wsClientJoiner = await CreateAuthoredWebSocket();
 
         //byte[] dataToSend;
         WebSocketReceiveResult result;
