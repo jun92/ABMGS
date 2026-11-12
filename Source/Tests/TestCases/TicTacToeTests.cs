@@ -1,20 +1,20 @@
 using Google.FlatBuffers;
-using Nerdbank.MessagePack;
 using Silo.Player;
 using Silo.TttGame.Models;
 using SyncnetPlatform.Extensions;
-using SyncnetPlatform.Network.Utils;
 using SyncnetPlatform.Protocols.Generated;
 using System.Net.WebSockets;
 using TGame.Packets;
+using Xunit.Abstractions;
 
-namespace SyncnetPlatform.Tests;
+namespace SyncnetPlatform.Tests.TestCases;
 
-public partial class ABMGS_TestMain
+[Collection("AspireCollection")]
+public class TicTacToeTests(AspireAppFixture fixture, ITestOutputHelper output):TestBase(fixture, output)
 {
     private async Task<Guid> CreatePlayRoom(ClientWebSocket creator)
     {
-        var (result, packetWrapper) = await SendAndReceive(creator, BuildReqCreatePlayRoomPacket("TestRoom", false, "", 2, null));
+        (WebSocketReceiveResult result, PacketWrapper packetWrapper) = await SendAndReceive(creator, BuildReqCreatePlayRoomPacket("TestRoom", false, "", 2, null));
         Assert.NotEqual(0, result.Count);
         Assert.Equal(SystemPacket.ResCreateRoom, packetWrapper.SystemPacketType);
         ResCreateRoom resCreateRoom = packetWrapper.SystemPacketAsResCreateRoom();
@@ -30,7 +30,7 @@ public partial class ABMGS_TestMain
 
     private async Task JoinPlayRoom(ClientWebSocket joiner, Guid roomId)
     {
-        var (result, packetWrapper) = await SendAndReceive(joiner, BuildReqJoinPlayRoomPacket(roomId));
+        (WebSocketReceiveResult result, PacketWrapper packetWrapper) = await SendAndReceive(joiner, BuildReqJoinPlayRoomPacket(roomId));
         Assert.NotEqual(0, result.Count);
         Assert.Equal(SystemPacket.ResJoinRoom, packetWrapper.SystemPacketType);
         ResJoinRoom resJoinRoom = packetWrapper.SystemPacketAsResJoinRoom();
@@ -39,7 +39,7 @@ public partial class ABMGS_TestMain
     
     private async Task CannotJoinPlayRoom(ClientWebSocket failer, Guid roomId)
     {
-        var (result, packetWrapper) = await SendAndReceive(failer, BuildReqJoinPlayRoomPacket(roomId));
+        (WebSocketReceiveResult result, PacketWrapper packetWrapper) = await SendAndReceive(failer, BuildReqJoinPlayRoomPacket(roomId));
         Assert.NotEqual(0, result.Count);
         Assert.Equal(SystemPacket.ResJoinRoom, packetWrapper.SystemPacketType);
         ResJoinRoom resJoinRoom = packetWrapper.SystemPacketAsResJoinRoom();
@@ -115,9 +115,9 @@ public partial class ABMGS_TestMain
     [Fact]
     public async Task TicTacToeGamePlayTest()
     {
-        var player01 = await CreateAuthoredWebSocket();
-        var player02 = await CreateAuthoredWebSocket();
-        var playerCannotJoin = await CreateAuthoredWebSocket();
+        ClientWebSocket player01 = await CreateAuthoredWebSocket();
+        ClientWebSocket player02 = await CreateAuthoredWebSocket();
+        ClientWebSocket playerCannotJoin = await CreateAuthoredWebSocket();
 
         WebSocketReceiveResult result;
         PacketWrapper packetWrapper;

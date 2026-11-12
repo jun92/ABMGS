@@ -1,15 +1,18 @@
 using SyncnetPlatform.Protocols.Generated;
+using System.Net.WebSockets;
+using Xunit.Abstractions;
 
-namespace SyncnetPlatform.Tests;
+namespace SyncnetPlatform.Tests.TestCases;
 
-public partial class ABMGS_TestMain : IAsyncLifetime
+[Collection("AspireCollection")]
+public class PingPongTests(AspireAppFixture fixture, ITestOutputHelper output) : TestBase(fixture, output)
 {
     [Fact]
     public async Task PingPongTestWithGuestAuth()
     {
-        var wsClient = await CreateAuthoredWebSocket();
+        ClientWebSocket wsClient = await CreateAuthoredWebSocket();
 
-        var (result, packetWrapper) = await SendAndReceive(wsClient, BuildPingPacket(1));
+        (WebSocketReceiveResult result, PacketWrapper packetWrapper) = await SendAndReceive(wsClient, BuildPingPacket(1));
 
         Assert.True(result.EndOfMessage);
         Assert.NotEqual(0, result.Count);
