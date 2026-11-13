@@ -1,9 +1,11 @@
 using OpenTelemetry.Exporter;
 using Silo.Player;
+using Silo.TttGame.GameData;
 using SyncnetPlatform.Actors;
 using SyncnetPlatform.ApplicationBuilder;
 using SyncnetPlatform.Extensions.Options;
 using Silo.TttGame.Models;
+using SyncnetPlatform.GameData;
 
 var builder = SyncnetApplicationBuilder.CreateActorBuilder(args);
 builder.ConfigureActor(option =>
@@ -25,6 +27,10 @@ builder.ConfigureActor(option =>
         };
     }
 });
+
+
+IGameDataLoader loader = new TttGameDataLoader();
+await loader.LoadAsync();
 
 SyncnetActorApplication syncnetActorApp = builder.Build();
 await syncnetActorApp.RunAsync();

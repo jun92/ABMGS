@@ -9,6 +9,7 @@
   <ItemGroup>
     <PackageReference Include="jun92.flatbuffers" Version="25.12.19" />
     <PackageReference Include="Microsoft.Extensions.Logging.Console" Version="11.0.0" />
+    <PackageReference Include="CsvHelper" Version="34.0.0" />
     <ProjectReference Include="..\Package.Packets\Package.Packets.csproj" />
     <ProjectReference Include="..\Package\Package.csproj" />
     <ProjectReference Include="..\Silo.TttGame.Packets\Silo.TttGame.Packets.csproj" />

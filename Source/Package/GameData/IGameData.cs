@@ -9,8 +9,3 @@ public interface IGameData
     GameDataRowType GetRow(string category, string rowKey);
     IReadOnlyList<GameDataRowType> GetRows(string category, string[] rowKeys);
 }
-
-public interface IGameDataLoader
-{
-    Task LoadAsync();
-}
