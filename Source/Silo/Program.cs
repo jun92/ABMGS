@@ -29,8 +29,8 @@ builder.ConfigureActor(option =>
 });
 
 
-IGameDataLoader loader = new TttGameDataLoader();
-await loader.LoadAsync();
+// IGameDataLoader loader = new TttGameDataLoader();
+// await loader.LoadAsync();
 
 SyncnetActorApplication syncnetActorApp = builder.Build();
 await syncnetActorApp.RunAsync();

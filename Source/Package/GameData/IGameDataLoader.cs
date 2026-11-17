@@ -1,5 +1,5 @@
 namespace SyncnetPlatform.GameData;
 public interface IGameDataLoader
 {
-    Task LoadAsync();
+    Task LoadAsync(string path);
 }

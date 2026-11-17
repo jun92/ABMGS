@@ -8,7 +8,7 @@ public partial record LevelUpData(int Level, int Low, int High);
 
 public class TttGameDataLoader() : IGameDataLoader
 {
-    public Task LoadAsync()
+    public Task LoadAsync(string patch)
     {
 
         using CsvReader levelUpCsv = CsvReader.FromFile("./levelup.csv");
