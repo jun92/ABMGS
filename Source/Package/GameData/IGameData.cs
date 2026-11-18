@@ -16,36 +16,50 @@ public interface IGameData
 public interface IGameDataContainer
 {
     IGameDataContainer Register<TData>(string tableName) where TData : class;
-    IGameDataContainer Register<TData, TKey>(string tableName, TData data, Func<TData, TKey> getKey)
-        where TData : class
-        where TKey : notnull;
+    // IGameDataContainer Register<TData, TKey>(string tableName, TData data, Func<TData, TKey> getKey)
+    //     where TData : class
+    //     where TKey : notnull;
     
     Task LoadAsync(CancellationToken ct = default);
     
     IReadOnlyList<TData> Get<TData>(string tableName) where TData : class;
     bool TryGet<TData>(string tableName, [NotNullWhen(true)] out IReadOnlyList<TData> value) where TData : class;
     
-    TData Get<TData, TKey>(string tableName, TKey key) 
-        where TData : class
-        where TKey : notnull;
-    
-    bool TryGet<TData, TKey>(string tableName, TKey key, [NotNullWhen(true)] out TData value)
-        where TData : class
-        where TKey : notnull;
+    // TData Get<TData, TKey>(string tableName, TKey key) 
+    //     where TData : class
+    //     where TKey : notnull;
+    //
+    // bool TryGet<TData, TKey>(string tableName, TKey key, [NotNullWhen(true)] out TData value)
+    //     where TData : class
+    //     where TKey : notnull;
 
 }
 
 public abstract class GameDataContainerBase : IGameDataContainer
 {
-    private readonly Dictionary<string ,IList> _storage = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, IList> _storage = new(StringComparer.OrdinalIgnoreCase);
     // private readonly Dictionary<string, object> _indexedStorage = new(StringComparer.OrdinalIgnoreCase);
     public abstract Task LoadAsync(CancellationToken ct = default);
     public abstract IGameDataContainer Register<TData>(string tableName) where TData : class;
-    
-    public IGameDataContainer Register<TData, TKey>(string tableName, TData data, Func<TData, TKey> getKey) where TData : class where TKey : notnull
+
+    protected void AddOrMerge(string tableName, IList parsedList)
     {
-        throw new NotImplementedException();
+        if (_storage.TryGetValue(tableName, out IList? existingList))
+        {
+            foreach (IList list in existingList)
+            {
+                existingList.Add(list);
+            }
+        }
+        else
+        {
+            _storage[tableName] = parsedList;
+        }
     }
+    
+    // public IGameDataContainer Register<TData, TKey>(string tableName, TData data, Func<TData, TKey> getKey) where TData : class where TKey : notnull
+    // {
+    // }
 
 
     public IReadOnlyList<TData> Get<TData>(string tableName) where TData : class
@@ -58,13 +72,11 @@ public abstract class GameDataContainerBase : IGameDataContainer
         throw new NotImplementedException();
     }
 
-    public TData Get<TData, TKey>(string tableName, TKey key) where TData : class where TKey : notnull
-    {
-        throw new NotImplementedException();
-    }
-
-    public bool TryGet<TData, TKey>(string tableName, TKey key, out TData value) where TData : class where TKey : notnull
-    {
-        throw new NotImplementedException();
-    }
+    // public TData Get<TData, TKey>(string tableName, TKey key) where TData : class where TKey : notnull
+    // {
+    // }
+    //
+    // public bool TryGet<TData, TKey>(string tableName, TKey key, out TData value) where TData : class where TKey : notnull
+    // {
+    // }
 }
