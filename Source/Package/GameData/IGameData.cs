@@ -1,75 +1,63 @@
 
+using System.Collections.Frozen;
+
 namespace SyncnetPlatform.GameData;
 
-public interface IGameData<TKey> where TKey : notnull
+public interface IGameData<out TKey> where TKey : notnull
 {
     TKey Id { get;  }
 }
 
-public interface IGameDataContainer
+public interface IGameDataStore<in TKey, TEntity> where TKey : notnull where TEntity : IGameData<TKey>
 {
-    IGameDataContainer Register<TData>(string tableName) where TData : class;
-    // IGameDataContainer Register<TData, TKey>(string tableName, TData data, Func<TData, TKey> getKey)
-    //     where TData : class
-    //     where TKey : notnull;
-    
-    Task LoadAsync(CancellationToken ct = default);
-    
-    IReadOnlyList<TData> Get<TData>(string tableName) where TData : class;
-    bool TryGet<TData>(string tableName, [NotNullWhen(true)] out IReadOnlyList<TData> value) where TData : class;
-    
-    // TData Get<TData, TKey>(string tableName, TKey key) 
-    //     where TData : class
-    //     where TKey : notnull;
-    //
-    // bool TryGet<TData, TKey>(string tableName, TKey key, [NotNullWhen(true)] out TData value)
-    //     where TData : class
-    //     where TKey : notnull;
-
+    TEntity Get(TKey id);
+    bool TryGet(TKey id, out TEntity entity);
+    IReadOnlyCollection<TEntity> GetAll();
 }
 
-public abstract class GameDataContainerBase : IGameDataContainer
+public interface IGameDataLoader<TEntity>
 {
-    private readonly Dictionary<string, IList> _storage = new(StringComparer.OrdinalIgnoreCase);
-    // private readonly Dictionary<string, object> _indexedStorage = new(StringComparer.OrdinalIgnoreCase);
-    public abstract Task LoadAsync(CancellationToken ct = default);
-    public abstract IGameDataContainer Register<TData>(string tableName) where TData : class;
-
-    protected void AddOrMerge(string tableName, IList parsedList)
-    {
-        if (_storage.TryGetValue(tableName, out IList? existingList))
-        {
-            foreach (IList list in existingList)
-            {
-                existingList.Add(list);
-            }
-        }
-        else
-        {
-            _storage[tableName] = parsedList;
-        }
-    }
+    Task<IEnumerable<TEntity>> FetchAllAsync(string tableName, CancellationToken cancellationToken = default);
     
-    // public IGameDataContainer Register<TData, TKey>(string tableName, TData data, Func<TData, TKey> getKey) where TData : class where TKey : notnull
-    // {
-    // }
+}
 
+internal interface IGameDataLoadable
+{
+    string TableName { get; }
+    Task LoadAsync(CancellationToken cancellationToken = default);
+}
 
-    public IReadOnlyList<TData> Get<TData>(string tableName) where TData : class
+[AttributeUsage(AttributeTargets.Property)]
+public sealed class GameDataTableAttribute(string tableName)
+{
+    public string TableName { get; } = tableName;
+}
+
+internal sealed class GameDataStore<TKey, TEntity>(
+    string tableName, 
+    IGameDataLoader<TEntity> GameDataLoader) 
+    : IGameDataStore<TKey, TEntity>, IGameDataLoadable where TKey: notnull where TEntity: IGameData<TKey> 
+{
+    private volatile FrozenDictionary<TKey, TEntity> _cache = FrozenDictionary<TKey, TEntity>.Empty;
+    public TEntity Get(TKey id)
     {
         throw new NotImplementedException();
     }
 
-    public bool TryGet<TData>(string tableName, out IReadOnlyList<TData> value) where TData : class
+    public bool TryGet(TKey id, out TEntity entity)
     {
         throw new NotImplementedException();
     }
 
-    // public TData Get<TData, TKey>(string tableName, TKey key) where TData : class where TKey : notnull
-    // {
-    // }
-    //
-    // public bool TryGet<TData, TKey>(string tableName, TKey key, out TData value) where TData : class where TKey : notnull
-    // {
-    // }
+
+    public IReadOnlyCollection<TEntity> GetAll()
+    {
+        throw new NotImplementedException();
+    }
+
+    public string TableName { get; } = tableName
+    public Task LoadAsync(CancellationToken cancellationToken = default)
+    {
+        throw new NotImplementedException();
+    }
 }
