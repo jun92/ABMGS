@@ -28,7 +28,7 @@ internal interface IGameDataLoadable
 }
 
 [AttributeUsage(AttributeTargets.Property)]
-public sealed class GameDataTableAttribute(string tableName)
+public sealed class GameDataTableAttribute(string tableName) : Attribute
 {
     public string TableName { get; } = tableName;
 }
@@ -55,7 +55,7 @@ internal sealed class GameDataStore<TKey, TEntity>(
         throw new NotImplementedException();
     }
 
-    public string TableName { get; } = tableName
+    public string TableName { get; } = tableName;
     public Task LoadAsync(CancellationToken cancellationToken = default)
     {
         throw new NotImplementedException();
