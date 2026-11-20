@@ -8,8 +8,11 @@
 
   <ItemGroup>
     <Folder Include="definitions\" />
-      <PackageReference Include="Google.FlatBuffers" Version="25.2.10" />
       
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="jun92.flatbuffers" Version="25.12.19" />
   </ItemGroup>
     
 <Target Name="FlatcGenerate" BeforeTargets="BeforeCompile">
