@@ -1,5 +1,6 @@
 namespace SyncnetPlatform.GameData;
-public interface IGameDataLoader
+public interface IGameDataLoader<TEntity> where TEntity : class
 {
-    Task LoadAsync(string path);
+    Task<IEnumerable<TEntity>> FetchAllAsync(CancellationToken cancellationToken = default);
+
 }

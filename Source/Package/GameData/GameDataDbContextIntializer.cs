@@ -1,0 +1,31 @@
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
+
+namespace SyncnetPlatform.GameData;
+internal sealed partial class GameDataDbContextIntializer(
+    GameDataContext context,
+    ILogger<GameDataDbContextIntializer> logger) : IHostedService
+{
+    public async Task StartAsync(CancellationToken cancellationToken)
+    {
+        LogLoadingCountGameDataTables(context.GameDataLoadables.Count);
+        IEnumerable<Task> tasks = context.GameDataLoadables
+            .Select(async store =>
+            {
+                await store.LoadAsync(cancellationToken);
+                LogLoadedGameDataName(store.Name);
+            });
+        await Task.WhenAll(tasks);
+        LogAllGameDataTableLoadedSuccessfully();
+
+    }
+    public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+    [LoggerMessage(LogLevel.Information, "Loading {Count} game data tables..")]
+    partial void LogLoadingCountGameDataTables(int count);
+
+    [LoggerMessage(LogLevel.Information, "Loaded game data: {Name}")]
+    partial void LogLoadedGameDataName(string name);
+
+    [LoggerMessage(LogLevel.Information, "All game data table loaded successfully")]
+    partial void LogAllGameDataTableLoadedSuccessfully();
+}

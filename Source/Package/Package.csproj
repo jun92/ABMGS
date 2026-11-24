@@ -42,6 +42,10 @@
     <ItemGroup>
         <ProjectReference Include="..\Package.Packets\Package.Packets.csproj" />
     </ItemGroup>
+    
+    <ItemGroup>
+      <Folder Include="GameData\Loaders\" />
+    </ItemGroup>
 	
 <!--	<Target Name="FlatcGenerate" BeforeTargets="BeforeCompile">-->
 <!--		<Message Text="Running flatc code generator" Importance="high" />-->
