@@ -1,6 +1,7 @@
 
 using Microsoft.EntityFrameworkCore;
 using System.Collections.Frozen;
+using System.Reflection;
 
 namespace SyncnetPlatform.GameData;
 
@@ -63,6 +64,51 @@ public sealed class EfCoreGameDataLoader<TDbContext, TEntity>(
     public async Task<IEnumerable<TEntity>> FetchAllAsync(CancellationToken cancellationToken = default)
     {
         await using TDbContext dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
-        return await dbContext.Set<TEntity>().AsNoTracking().ToListAsync(cancellationToken);
+        return 
+            await dbContext
+                .Set<TEntity>()
+                .AsNoTracking()
+                .ToListAsync(cancellationToken);
+    }
+}
+
+public abstract class GameDataContext
+{
+    private readonly List<IGameDataLoadable> _gameDataLoadables = [];
+    internal IReadOnlyList<IGameDataLoadable> GameDataLoadables => _gameDataLoadables;
+
+    internal void Initialize<TDbContext>(IServiceProvider serviceProvider) where TDbContext : DbContext
+    {
+        var props = GetType().GetProperties(BindingFlags.Public | BindingFlags.Instance);
+        foreach (var prop in props)
+        {
+            if (prop.GetCustomAttributes<GameDataTableAttribute>() is null) continue;
+            
+            var propType = prop.PropertyType;
+            if (propType.IsGenericType || propType.GetGenericTypeDefinition() == typeof(IGameDataStore<,>)) continue;
+            
+            var genericArgs = propType.GetGenericArguments();
+            var entityType = genericArgs[1];
+
+            var customLoaderType = typeof(IGameDataLoader<>).MakeGenericType(entityType);
+            var loader = serviceProvider.GetService(customLoaderType) as IGameDataLoader;
+
+            if (loader is null)
+            {
+                var efLoaderType = typeof(EfCoreGameDataLoader<,>).MakeGenericType(entityType);
+                loader = Activator.CreateInstance(efLoaderType) as IGameDataLoader;
+            }
+
+            var storeType = typeof(IGameDataStore<,>).MakeGenericType(genericArgs);
+            var store = (IGameDataLoadable)Activator.CreateInstance(storeType, loader)!;
+            
+            prop.SetValue(this, store);
+            _gameDataLoadables.Add(store);
+        }
+    }
+
+    public Task ReloadAllAsync(CancellationToken cancellationToken = default)
+    {
+        return Task.WhenAll(_gameDataLoadables.Select(x => x.LoadAsync(cancellationToken)));
     }
 }
