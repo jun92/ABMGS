@@ -1,6 +1,8 @@
 using Aspire.Hosting;
 using Aspire.Hosting.Orleans;
+using Aspire.Hosting.Dotnet;
 using Microsoft.Extensions.Configuration;
+using Projects;
 using System.Diagnostics.CodeAnalysis;
 
 var builder = DistributedApplication.CreateBuilder(args);
@@ -25,21 +27,22 @@ if (builder.Configuration.GetValue<bool>("UseCloud") && !isGitHubActions)
 else
 {
     redis = builder.AddRedis("redis");
-    var postgresPassword = builder.AddParameter("postgres-password", secret: true);
+    IResourceBuilder<ParameterResource> postgresPassword = builder.AddParameter("postgres-password", secret: true);
     postgres = builder
         .AddPostgres("npgsql", password: postgresPassword)
         .WithDataVolume("syncnet-pg-data")
         .AddDatabase("postgres", databaseName: "SyncnetPlatform");
 }
-var silo = builder.AddProject<Projects.Silo>("silo")
+
+IResourceBuilder<DotnetProjectResource> silo = builder.AddDotnetProject("silo", "../Silo/Silo.csproj")
       .WaitFor(redis)
       .WaitFor(postgres)
       .WithReference(redis)
       .WithReference(postgres)
       ;
 
-builder.AddProject<Projects.Front>("orleans-frontend")
-    .WaitFor(redis)
+IResourceBuilder<DotnetProjectResource> front = builder.AddDotnetProject("front","../Front/Front.csproj")
+    .WaitFor(redis) 
     .WaitFor(postgres)
     .WithReference(silo)
     .WithReference(redis)
