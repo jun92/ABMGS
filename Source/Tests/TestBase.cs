@@ -13,7 +13,7 @@ public abstract partial class TestBase(AspireAppFixture fixture, ITestOutputHelp
 
     public async Task InitializeAsync()
     {
-        FrontendHttpClient = await fixture.CreateHttpClientToFrontEnd("orleans-frontend");
+        FrontendHttpClient = await fixture.CreateHttpClientToFrontEnd("front");
     }
     public Task DisposeAsync()
     {
