@@ -1,5 +1,7 @@
 namespace SyncnetPlatform.GameData;
-public interface IGameDataStore<in TKey, TEntity> where TKey : notnull where TEntity : IGameData<TKey>
+public interface IGameDataStore<in TKey, TEntity> 
+    where TKey : notnull 
+    where TEntity : IGameData<TKey>
 {
     TEntity Get(TKey id);
     bool TryGet(TKey id, out TEntity entity);
