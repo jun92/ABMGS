@@ -1,4 +1,4 @@
-namespace SyncnetPlatform.GameData;
+namespace SyncnetPlatform.GameData.Interfaces;
 public interface IGameDataStore<in TKey, TEntity> 
     where TKey : notnull 
     where TEntity : IGameData<TKey>

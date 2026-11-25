@@ -1,4 +1,4 @@
-namespace SyncnetPlatform.GameData;
+namespace SyncnetPlatform.GameData.Interfaces;
 internal interface IGameDataLoadable
 {
     string Name { get; }

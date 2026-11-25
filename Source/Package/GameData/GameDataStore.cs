@@ -1,3 +1,4 @@
+using SyncnetPlatform.GameData.Interfaces;
 using System.Collections.Frozen;
 
 namespace SyncnetPlatform.GameData;

@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using SyncnetPlatform.GameData.Interfaces;
 using System.Reflection;
 
 namespace SyncnetPlatform.GameData;

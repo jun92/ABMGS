@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using SyncnetPlatform.GameData.Interfaces;
 
 namespace SyncnetPlatform.GameData;
 public sealed class EfCoreGameDataLoader<TDbContext, TEntity>(
