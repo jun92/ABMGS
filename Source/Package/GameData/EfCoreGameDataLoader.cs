@@ -6,7 +6,7 @@ public sealed class EfCoreGameDataLoader<TDbContext, TEntity>(
     IDbContextFactory<TDbContext> dbContextFactory)
     : IGameDataLoader<TEntity>
     where TDbContext : DbContext
-    where TEntity : class, IGameData<TEntity>
+    where TEntity : class
 {
     public async Task<IEnumerable<TEntity>> FetchAllAsync(CancellationToken cancellationToken = default)
     {

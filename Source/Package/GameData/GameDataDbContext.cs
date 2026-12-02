@@ -27,7 +27,7 @@ internal sealed class GameDataDbContext<TContext>(
             EntityTypeBuilder entityBuilder = modelBuilder.Entity(entityType);
             if (!string.IsNullOrWhiteSpace(attr.TableName))
             {
-                entityBuilder.ToTable(attr.TableName);
+                entityBuilder.ToTable(attr.TableName, attr.Schema);
             }
         }
     }
