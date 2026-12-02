@@ -43,6 +43,7 @@
 </ItemGroup>
 
 <ItemGroup>
+  <Folder Include="GameData\" />
   <Folder Include="Migrations\" />
 </ItemGroup>
 

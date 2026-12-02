@@ -13,8 +13,11 @@ builder.ConfigureActor(option =>
     // TttGamePlayerDataExtendCreater : Player extend data creation on the database
     // TttGamePlayerExtendData: Extended player data for user's needs.
     // TttGamePlayerBehavior: Player logic for user game.
+    
     option.UsePlayerDataExtend<TttGamePlayerDataExtendDefinition, TttGamePlayerExtendData, TttGamePlayerBehavior>();
     option.UsePlayRoom<TttGamePlayRoomState, TttGamePlayRoomCustomBehavior>();
+    
+    // GameData Registration. 
     
     option.AutoMigrateDatabase = true;
     if(builder.Configuration.GetSection("ConnectionStrings:telemetry").Exists())
@@ -27,10 +30,6 @@ builder.ConfigureActor(option =>
         };
     }
 });
-
-
-// IGameDataLoader loader = new TttGameDataLoader();
-// await loader.LoadAsync();
 
 SyncnetActorApplication syncnetActorApp = builder.Build();
 await syncnetActorApp.RunAsync();
