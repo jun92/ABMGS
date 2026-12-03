@@ -18,7 +18,7 @@ public static class GameDataExtensions
         });
 
         services.AddSingleton<GameDataContext>(sp => sp.GetRequiredService<TContext>());
-        services.AddHostedService<GameDataDbContextIntializer>();
+        services.AddHostedService<GameDataDbContextInitializer>();
     
         return services;
     }

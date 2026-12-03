@@ -1,11 +1,11 @@
 using OpenTelemetry.Exporter;
 using Silo.Player;
-using Silo.TttGame.GameData;
 using SyncnetPlatform.Actors;
 using SyncnetPlatform.ApplicationBuilder;
 using SyncnetPlatform.Extensions.Options;
 using Silo.TttGame.Models;
 using SyncnetPlatform.GameData;
+using SyncnetPlatform.GameData.Entities;
 
 var builder = SyncnetApplicationBuilder.CreateActorBuilder(args);
 builder.ConfigureActor(option =>
@@ -17,7 +17,8 @@ builder.ConfigureActor(option =>
     option.UsePlayerDataExtend<TttGamePlayerDataExtendDefinition, TttGamePlayerExtendData, TttGamePlayerBehavior>();
     option.UsePlayRoom<TttGamePlayRoomState, TttGamePlayRoomCustomBehavior>();
     
-    // GameData Registration. 
+    // GameData Registration.
+    option.UseGameData<AppGameDataContext>();
     
     option.AutoMigrateDatabase = true;
     if(builder.Configuration.GetSection("ConnectionStrings:telemetry").Exists())

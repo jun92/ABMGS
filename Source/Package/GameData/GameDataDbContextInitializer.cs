@@ -2,9 +2,9 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 
 namespace SyncnetPlatform.GameData;
-internal sealed partial class GameDataDbContextIntializer(
+internal sealed partial class GameDataDbContextInitializer(
     GameDataContext context,
-    ILogger<GameDataDbContextIntializer> logger) : IHostedService
+    ILogger<GameDataDbContextInitializer> logger) : IHostedService
 {
     public async Task StartAsync(CancellationToken cancellationToken)
     {

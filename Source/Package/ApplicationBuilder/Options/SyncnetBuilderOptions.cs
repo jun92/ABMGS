@@ -1,7 +1,13 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Npgsql;
 using SyncnetPlatform.Actors;
 using SyncnetPlatform.Databases;
 using SyncnetPlatform.Extensions.Options;
+using SyncnetPlatform.GameData;
 using SyncnetPlatform.Interfaces.Actors;
+using SyncnetPlatform.Utils;
 using System;
 
 namespace SyncnetPlatform.ApplicationBuilder.Options;
@@ -36,5 +42,20 @@ public class SyncnetBuilderOptions
         PlayRoomCustomStateType = typeof(TPlayRoomCustomStateType);
         PlayRoomCustomEventHandlerType = typeof(TPlayRoomCustomEventHandlerType);
     }
+    
+    //Game Data 
+    internal Action<IServiceCollection, IConfiguration>? GameDataRegistrar { get; private set; }
 
+    public void UseGameData<TContext>() where TContext : GameDataContext, new()
+    {
+        GameDataRegistrar = (services, configuration) =>
+        {
+            string connectionString = configuration.GetConnectionString(Constants.Database.ConnectionName)
+                ?? throw new InvalidOperationException($"connection string {nameof(Constants.Database.ConnectionName)} not set)");
+            NpgsqlDataSource dataSource = new NpgsqlDataSourceBuilder(connectionString)
+                .EnableDynamicJson().Build();
+            services.AddSingleton(dataSource);
+            services.AddGameData<TContext>(opt => opt.UseNpgsql(dataSource));
+        };
+    }
 }

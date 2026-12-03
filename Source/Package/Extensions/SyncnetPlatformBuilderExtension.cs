@@ -120,7 +120,7 @@ public static partial class SyncnetPlatformBuilderExtension
     {
         builder.Services.AddDbContextFactory<SyncnetDbContext>(opt =>
         {
-            opt.UseNpgsql(builder.Configuration.GetConnectionString("postgres"), optionBuilder =>
+            opt.UseNpgsql(builder.Configuration.GetConnectionString(Constants.Database.ConnectionName), optionBuilder =>
             {
                 optionBuilder.MigrationsAssembly(hostAssemblyName ?? typeof(SyncnetDbContext).Assembly.FullName);
             });

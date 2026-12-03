@@ -15,4 +15,9 @@ public static class Constants
     {
         public const string GameSessionWebSocket = "/ws/gamesession";
     }
+
+    public static class Database
+    {
+        public const string ConnectionName = "postgres";
+    }
 }
