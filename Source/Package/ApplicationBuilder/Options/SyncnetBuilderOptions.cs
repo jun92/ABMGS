@@ -50,8 +50,8 @@ public class SyncnetBuilderOptions
     {
         GameDataRegistrar = (services, configuration) =>
         {
-            string connectionString = configuration.GetConnectionString(Constants.Database.ConnectionName)
-                ?? throw new InvalidOperationException($"connection string {nameof(Constants.Database.ConnectionName)} not set)");
+            string connectionString = configuration.GetConnectionString(Constants.Database.PostgresConnectionName)
+                ?? throw new InvalidOperationException($"connection string {nameof(Constants.Database.PostgresConnectionName)} not set)");
             NpgsqlDataSource dataSource = new NpgsqlDataSourceBuilder(connectionString)
                 .EnableDynamicJson().Build();
             services.AddSingleton(dataSource);

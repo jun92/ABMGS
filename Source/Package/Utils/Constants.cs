@@ -18,6 +18,7 @@ public static class Constants
 
     public static class Database
     {
-        public const string ConnectionName = "postgres";
+        public const string PostgresConnectionName = "postgres";
+        public const string RedisConnectionName = "redis";
     }
 }

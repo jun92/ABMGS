@@ -110,7 +110,7 @@ public static partial class SyncnetPlatformBuilderExtension
     {
         builder.Services.AddDbContextFactory<SyncnetDbContext>(opt =>
         {
-            opt.UseNpgsql(builder.Configuration.GetConnectionString("postgres"))
+            opt.UseNpgsql(builder.Configuration.GetConnectionString(Constants.Database.PostgresConnectionName))
                 .UseSnakeCaseNamingConvention();
         });
         builder.Services.AddTransient<IPlayerModelRepository, RdbPlayerModelRepository>();
@@ -120,7 +120,7 @@ public static partial class SyncnetPlatformBuilderExtension
     {
         builder.Services.AddDbContextFactory<SyncnetDbContext>(opt =>
         {
-            opt.UseNpgsql(builder.Configuration.GetConnectionString(Constants.Database.ConnectionName), optionBuilder =>
+            opt.UseNpgsql(builder.Configuration.GetConnectionString(Constants.Database.PostgresConnectionName), optionBuilder =>
             {
                 optionBuilder.MigrationsAssembly(hostAssemblyName ?? typeof(SyncnetDbContext).Assembly.FullName);
             });
@@ -145,7 +145,7 @@ public static partial class SyncnetPlatformBuilderExtension
 
     private static ConfigurationOptions GetRedisConfiguration(WebApplicationBuilder builder)
     {
-        return ConfigurationOptions.Parse(builder.Configuration.GetConnectionString("redis") 
+        return ConfigurationOptions.Parse(builder.Configuration.GetConnectionString(Constants.Database.RedisConnectionName) 
             ?? throw new InvalidOperationException());
     }
 
