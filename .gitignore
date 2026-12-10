@@ -1,0 +1,4 @@
+# Kubernetes secrets (never commit real credentials)
+k8s/01-secret.yaml
+k8s/*.secret.yaml
+.env

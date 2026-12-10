@@ -9,7 +9,7 @@
   <ItemGroup>
     <PackageReference Include="jun92.flatbuffers" Version="25.12.19" />
   </ItemGroup>
-  <Target Name="FlatcGenerate" BeforeTargets="BeforeCompile">
+  <Target Name="FlatcGenerate" BeforeTargets="BeforeCompile" Condition="'$(SkipFlatcGenerate)' != 'true'">
     <Message Text="Running flatc code generator" Importance="high" />
     <RemoveDir Directories="./generated" />
     <Exec Command="flatc -n -o ./generated ./PacketDefinitions/Player.fbs" />

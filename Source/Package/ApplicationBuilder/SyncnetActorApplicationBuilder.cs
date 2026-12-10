@@ -28,7 +28,12 @@ public class SyncnetActorApplicationBuilder(string[] args)
         {
             entryAssembly = Assembly.GetCallingAssembly();
         }
-        Builder.AddSyncnetPlatformSilo(_options.LoggerConfigure, _options.TelemetryConfigure, entryAssembly.GetName().Name);
+        Builder.AddSyncnetPlatformSilo(
+            _options.LoggerConfigure,
+            _options.TelemetryConfigure,
+            entryAssembly.GetName().Name,
+            _options.DeploymentTarget,
+            _options.SiloConfigure);
 
         // Player data extend feature enabled.
         if(_options is

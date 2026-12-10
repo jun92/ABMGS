@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Logging;
 using SyncnetPlatform.ApplicationBuilder.Options;
 using SyncnetPlatform.Extensions;
@@ -16,6 +17,11 @@ public partial class SyncnetActorApplication(WebApplication app, SyncnetBuilderO
         {
             app.SyncnetDbMigrate();
         }
+        app.MapHealthChecks("/health");
+        app.MapHealthChecks("/alive", new HealthCheckOptions
+        {
+            Predicate = r => r.Tags.Contains("live")
+        });
         LogSyncnetActorSiloApplicationInitialized(app.Logger, app.Environment.ApplicationName, app.Environment.EnvironmentName);
         await app.RunAsync();
     }

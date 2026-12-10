@@ -14,7 +14,11 @@ builder.ConfigureActor(option =>
     option.UsePlayerDataExtend<TttGamePlayerDataExtendDefinition, TttGamePlayerExtendData, TttGamePlayerBehavior>();
     option.UsePlayRoom<TttGamePlayRoomState, TttGamePlayRoomCustomBehavior>();
     
-    option.AutoMigrateDatabase = true;
+    option.AutoMigrateDatabase = builder.Configuration.GetValue("AutoMigrateDatabase", true);
+    if (Enum.TryParse(builder.Configuration["DeploymentTarget"], ignoreCase: true, out SyncnetDeploymentTarget deploymentTarget))
+    {
+        option.DeploymentTarget = deploymentTarget;
+    }
     if(builder.Configuration.GetSection("ConnectionStrings:telemetry").Exists())
     {
         option.TelemetryConfigure = telemetryOption =>

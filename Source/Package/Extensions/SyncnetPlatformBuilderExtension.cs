@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -34,6 +35,7 @@ using SyncnetPlatform.Utils;
 using SyncnetPlatform.Utils.Telemetry;
 using System;
 using System.Collections.Generic;
+using System.Net;
 using System.Text;
 using System.Reflection;
 using ILogger = Microsoft.Extensions.Logging.ILogger;
@@ -57,14 +59,16 @@ public static partial class SyncnetPlatformBuilderExtension
 
         public void AddSyncnetPlatformSilo(Action<SyncnetLoggerOption>? loggerAction = null,
             Action<SyncnetTelemetryOption>? telemetryAction = null,
-            string? hostAssemblyName = null)
+            string? hostAssemblyName = null,
+            SyncnetDeploymentTarget deploymentTarget = SyncnetDeploymentTarget.Default,
+            Action<ISiloBuilder>? siloConfigure = null)
         {
 
             //storing calling assembly name 
             //string? hostAssemblyName = Assembly.GetCallingAssembly()!.GetName().FullName;
 
             AddSyncnetPlatformCommon(builder, loggerAction, telemetryAction);
-            ConfigureOrleansAsSilo(builder);
+            ConfigureOrleansAsSilo(builder, deploymentTarget, siloConfigure);
             SyncnetPlatformSiloDbContext(builder, hostAssemblyName);
         }
     }
@@ -131,7 +135,7 @@ public static partial class SyncnetPlatformBuilderExtension
     {
         builder.UseOrleansClient(configure =>
         {
-            configure.Configure<ClusterOptions>(ClusterOptionsAction);
+            configure.Configure<ClusterOptions>(options => ConfigureClusterOptions(options, builder.Configuration));
             configure.UseRedisClustering(options =>
             {
                 options.ConfigurationOptions = GetRedisConfiguration(builder);
@@ -149,22 +153,38 @@ public static partial class SyncnetPlatformBuilderExtension
             ?? throw new InvalidOperationException());
     }
 
-    // 개발/테스트 환경에서 검증을 무조건 통과시키도록 true 반환
+    // 정상 인증서는 항상 허용하고, 개발 환경 또는 명시적 허용 시에만 자체 서명 인증서 검증 통과
     private static bool VerifyRedisTls(
         object sender,
         System.Security.Cryptography.X509Certificates.X509Certificate? certificate,
         System.Security.Cryptography.X509Certificates.X509Chain? chain,
         System.Net.Security.SslPolicyErrors sslPolicyErrors)
-
     {
+        if (sslPolicyErrors == System.Net.Security.SslPolicyErrors.None)
+        {
+            return true;
+        }
+
         string? env = Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT");
-        return env == "Development";
+        bool allowInvalidCert = string.Equals(env, "Development", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(Environment.GetEnvironmentVariable("REDIS_ALLOW_INVALID_CERT"), "true", StringComparison.OrdinalIgnoreCase);
+        return allowInvalidCert;
     }
-    private static void ConfigureOrleansAsSilo(WebApplicationBuilder builder)
+
+    private static void ConfigureOrleansAsSilo(
+        WebApplicationBuilder builder,
+        SyncnetDeploymentTarget deploymentTarget = SyncnetDeploymentTarget.Default,
+        Action<ISiloBuilder>? siloConfigure = null)
     {
         builder.UseOrleans(siloBuilder =>
         {
-            siloBuilder.Configure<ClusterOptions>(ClusterOptionsAction);
+            siloBuilder.Configure<ClusterOptions>(options => ConfigureClusterOptions(options, builder.Configuration));
+
+            if (deploymentTarget == SyncnetDeploymentTarget.Kubernetes)
+            {
+                ConfigureKubernetesSiloEndpoints(siloBuilder, builder.Configuration);
+            }
+
             siloBuilder.UseRedisClustering(options =>
             {
                 options.ConfigurationOptions = GetRedisConfiguration(builder);
@@ -177,12 +197,33 @@ public static partial class SyncnetPlatformBuilderExtension
             });
             siloBuilder.AddIncomingGrainCallFilter<SyncnetIncomingGrainCallFilter>();
             siloBuilder.AddOutgoingGrainCallFilter<SyncnetOutgoingGrainCallFilter>();
+
+            siloConfigure?.Invoke(siloBuilder);
         });
     }
-    private static void ClusterOptionsAction(ClusterOptions options)
+
+    private static void ConfigureKubernetesSiloEndpoints(ISiloBuilder siloBuilder, IConfiguration configuration)
     {
-        options.ClusterId = "SyncnetPlatformCluster";
-        options.ServiceId = "SyncnetPlatformService";
+        string? advertisedIpValue = configuration["POD_IP"] ?? configuration["ORLEANS_ADVERTISED_IP"];
+        if (string.IsNullOrWhiteSpace(advertisedIpValue) || !IPAddress.TryParse(advertisedIpValue, out IPAddress? advertisedIp))
+        {
+            throw new InvalidOperationException(
+                "Kubernetes deployment requires a valid Pod IP in the POD_IP or ORLEANS_ADVERTISED_IP configuration.");
+        }
+
+        int siloPort = configuration.GetValue("ORLEANS_SILO_PORT", 11111);
+        int gatewayPort = configuration.GetValue("ORLEANS_GATEWAY_PORT", 30000);
+        siloBuilder.ConfigureEndpoints(
+            advertisedIP: advertisedIp,
+            siloPort: siloPort,
+            gatewayPort: gatewayPort,
+            listenOnAnyHostAddress: true);
+    }
+
+    private static void ConfigureClusterOptions(ClusterOptions options, IConfiguration configuration)
+    {
+        options.ClusterId = configuration["ORLEANS_CLUSTER_ID"] ?? "SyncnetPlatformCluster";
+        options.ServiceId = configuration["ORLEANS_SERVICE_ID"] ?? "SyncnetPlatformService";
     }
     private static void ConfigureAuthentication(WebApplicationBuilder builder)
     {
@@ -327,6 +368,11 @@ public static partial class SyncnetPlatformBuilderExtension
         app.UseAuthentication();
         app.UseAuthorization();
         app.UseWebSockets();
+        app.MapHealthChecks("/health");
+        app.MapHealthChecks("/alive", new HealthCheckOptions
+        {
+            Predicate = r => r.Tags.Contains("live")
+        });
         app.MapOrleansDashboard();
         app.MapControllers();
 
