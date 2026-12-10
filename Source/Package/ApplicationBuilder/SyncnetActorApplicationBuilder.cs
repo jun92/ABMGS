@@ -33,7 +33,13 @@ public class SyncnetActorApplicationBuilder(string[] args)
         // Game Data registion initiate first.
         _options.GameDataRegistrar?.Invoke(Builder.Services, Builder.Configuration);
         
-        Builder.AddSyncnetPlatformSilo(_options.LoggerConfigure, _options.TelemetryConfigure, entryAssembly.GetName().Name);
+        //Builder.AddSyncnetPlatformSilo(_options.LoggerConfigure, _options.TelemetryConfigure, entryAssembly.GetName().Name);
+        Builder.AddSyncnetPlatformSilo(
+            _options.LoggerConfigure,
+            _options.TelemetryConfigure,
+            entryAssembly.GetName().Name,
+            _options.DeploymentTarget,
+            _options.SiloConfigure);
 
         // Player data extend feature enabled.
         if(_options is

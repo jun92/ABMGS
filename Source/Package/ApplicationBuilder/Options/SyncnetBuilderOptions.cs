@@ -3,6 +3,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Npgsql;
+using Orleans.Hosting;
 using SyncnetPlatform.Actors;
 using SyncnetPlatform.Databases;
 using SyncnetPlatform.Extensions.Options;
@@ -17,7 +18,15 @@ public class SyncnetBuilderOptions
 {
     public Action<SyncnetTelemetryOption>? TelemetryConfigure { get; set; } = null;
     public Action<SyncnetLoggerOption>? LoggerConfigure { get; set; } = null;
+    public Action<ISiloBuilder>? SiloConfigure { get; set; } = null;
+    public SyncnetDeploymentTarget DeploymentTarget { get; set; } = SyncnetDeploymentTarget.Default;
     public bool AutoMigrateDatabase { get; set; } = false;
+
+    public SyncnetBuilderOptions UseKubernetesDeployment()
+    {
+        DeploymentTarget = SyncnetDeploymentTarget.Kubernetes;
+        return this;
+    }
 
     public Type? PlayerDataExtendDefinitionType { get; private set; } = null;
     public Type? PlayerDataExtendType { get; private set; } = null;

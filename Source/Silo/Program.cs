@@ -20,7 +20,12 @@ builder.ConfigureActor(option =>
     // GameData Registration.
     option.UseGameData<AppGameDataContext>();
     
-    option.AutoMigrateDatabase = true;
+    //option.AutoMigrateDatabase = true;
+    option.AutoMigrateDatabase = builder.Configuration.GetValue("AutoMigrateDatabase", true);
+    if (Enum.TryParse(builder.Configuration["DeploymentTarget"], ignoreCase: true, out SyncnetDeploymentTarget deploymentTarget))
+    {
+        option.DeploymentTarget = deploymentTarget;
+    }
     if(builder.Configuration.GetSection("ConnectionStrings:telemetry").Exists())
     {
         option.TelemetryConfigure = telemetryOption =>
