@@ -1,0 +1,30 @@
+# 추후 클러스터에 ingress-nginx(및 cert-manager)를 설치했을 때 사용하는 선택적 Ingress 매니페스트입니다.
+# /api 및 /ws/gamesession 만 외부 노출하고 Orleans Dashboard 는 내부 접근으로 제한합니다.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: front-ingress
+  namespace: abmgs
+  annotations:
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "3600"
+    nginx.ingress.kubernetes.io/proxy-send-timeout: "3600"
+spec:
+  ingressClassName: nginx
+  rules:
+    - host: game.example.com
+      http:
+        paths:
+          - path: /api
+            pathType: Prefix
+            backend:
+              service:
+                name: front
+                port:
+                  number: 80
+          - path: /ws/gamesession
+            pathType: Prefix
+            backend:
+              service:
+                name: front
+                port:
+                  number: 80

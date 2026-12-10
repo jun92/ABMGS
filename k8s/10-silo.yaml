@@ -1,0 +1,111 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: silo-headless
+  namespace: abmgs
+  labels:
+    app: silo
+spec:
+  clusterIP: None
+  selector:
+    app: silo
+  ports:
+    - name: silo
+      port: 11111
+      targetPort: 11111
+    - name: gateway
+      port: 30000
+      targetPort: 30000
+    - name: http
+      port: 8080
+      targetPort: 8080
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: silo
+  namespace: abmgs
+  labels:
+    app: silo
+spec:
+  replicas: 1
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
+  selector:
+    matchLabels:
+      app: silo
+  template:
+    metadata:
+      labels:
+        app: silo
+    spec:
+      nodeSelector:
+        kubernetes.io/arch: arm64
+      terminationGracePeriodSeconds: 60
+      affinity:
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              podAffinityTerm:
+                labelSelector:
+                  matchLabels:
+                    app: silo
+                topologyKey: kubernetes.io/hostname
+      containers:
+        - name: silo
+          image: __SILO_IMAGE__
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8080
+            - name: silo
+              containerPort: 11111
+            - name: gateway
+              containerPort: 30000
+          envFrom:
+            - configMapRef:
+                name: abmgs-config
+            - secretRef:
+                name: abmgs-secret
+          env:
+            # SyncnetPlatformBuilderExtension.ConfigureOrleansAsSilo 에서 Pod IP를 광고 주소로 사용
+            - name: POD_IP
+              valueFrom:
+                fieldRef:
+                  fieldPath: status.podIP
+            - name: POD_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.name
+            - name: POD_NAMESPACE
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.namespace
+          startupProbe:
+            httpGet:
+              path: /health
+              port: 8080
+            failureThreshold: 30
+            periodSeconds: 5
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8080
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /alive
+              port: 8080
+            initialDelaySeconds: 15
+            periodSeconds: 15
+          resources:
+            requests:
+              cpu: "250m"
+              memory: "512Mi"
+            limits:
+              cpu: "1000m"
+              memory: "1Gi"

@@ -1,0 +1,36 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: abmgs
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: abmgs-config
+  namespace: abmgs
+data:
+  ASPNETCORE_ENVIRONMENT: "Production"
+  ASPNETCORE_URLS: "http://+:8080"
+  DeploymentTarget: "Kubernetes"
+
+  # 외부 공용 Redis를 로컬 개발(AppHost)과 함께 사용하는 경우
+  # 로컬 Silo와 멤버십이 충돌하지 않도록 ClusterId를 분리하는 것을 권장합니다.
+  ORLEANS_CLUSTER_ID: "SyncnetPlatformCluster-k8s"
+  ORLEANS_SERVICE_ID: "SyncnetPlatformService"
+  ORLEANS_SILO_PORT: "11111"
+  ORLEANS_GATEWAY_PORT: "30000"
+
+  # Silo 레플리카를 2개 이상으로 늘릴 때는 동시 마이그레이션 경합 방지를 위해 "false" 권장
+  AutoMigrateDatabase: "true"
+
+  # 외부 Redis가 자체 서명(self-signed) TLS 인증서를 사용하는 경우 "true"로 변경
+  REDIS_ALLOW_INVALID_CERT: "false"
+
+  SyncnetAuthenticationOptions__Issuer: "SyncnetPlatform"
+  SyncnetAuthenticationOptions__Audience: "SyncnetPlatformPlayers"
+  SyncnetAuthenticationOptions__AccessTokenExpiresInMins: "60"
+
+  # OpenTelemetry Collector 사용 시 주석 해제
+  # ConnectionStrings__telemetry__logging__Endpoint: "http://otel-collector:4317"
+  # ConnectionStrings__telemetry__metric__Endpoint: "http://otel-collector:4317"
+  # ConnectionStrings__telemetry__trace__Endpoint: "http://otel-collector:4317"
