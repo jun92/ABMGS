@@ -12,7 +12,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="Jun92.FlatBuffers" Version="25.12.19" />
+    <PackageReference Include="jun92.flatbuffers" Version="26.12.11" />
   </ItemGroup>
     
 <Target Name="FlatcGenerate" BeforeTargets="BeforeCompile">
