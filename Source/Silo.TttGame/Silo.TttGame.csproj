@@ -7,7 +7,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="jun92.flatbuffers" Version="25.12.19" />
+    <PackageReference Include="jun92.flatbuffers" Version="26.12.11" />
     <PackageReference Include="Microsoft.Extensions.Logging.Console" Version="11.0.1" />
     <ProjectReference Include="..\Package.Packets\Package.Packets.csproj" />
     <ProjectReference Include="..\Package\Package.csproj" />
