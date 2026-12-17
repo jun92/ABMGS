@@ -4,10 +4,14 @@ using Microsoft.Extensions.Logging;
 namespace SyncnetPlatform.GameData;
 internal sealed partial class GameDataDbContextInitializer(
     GameDataContext context,
+    GameDataSyncStateTracker syncStateTracker,
     ILogger<GameDataDbContextInitializer> logger) : IHostedService
 {
     public async Task StartAsync(CancellationToken cancellationToken)
     {
+        // Capture __sync_state baseline BEFORE loading so changes committed during startup are caught by hot reload
+        await syncStateTracker.CaptureBaseLineAsync(cancellationToken);
+        
         LogLoadingCountGameDataTables(context.GameDataLoadables.Count);
         IEnumerable<Task> tasks = context.GameDataLoadables
             .Select(async store =>

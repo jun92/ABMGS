@@ -7,8 +7,13 @@ public static class GameDataExtensions
 {
     public static IServiceCollection AddGameData<TContext>(
         this IServiceCollection services, 
-        Action<DbContextOptionsBuilder> configureDbContext) where TContext : GameDataContext, new()
+        Action<DbContextOptionsBuilder> configureDbContext,
+        Action<GameDataHotReloadOptions>? configureHotReload = null) where TContext : GameDataContext, new()
     {
+        GameDataHotReloadOptions hotReloadOptions = new();
+        configureHotReload?.Invoke(hotReloadOptions);
+        services.AddSingleton(hotReloadOptions);
+        services.AddSingleton<GameDataSyncStateTracker>();
         services.AddPooledDbContextFactory<GameDataDbContext<TContext>>(configureDbContext);
         services.AddSingleton<TContext>(sp =>
         {
@@ -19,6 +24,7 @@ public static class GameDataExtensions
 
         services.AddSingleton<GameDataContext>(sp => sp.GetRequiredService<TContext>());
         services.AddHostedService<GameDataDbContextInitializer>();
+        services.AddHostedService<PostgresGameDataHotReloadService>();
     
         return services;
     }

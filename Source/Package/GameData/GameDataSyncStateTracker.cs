@@ -29,7 +29,7 @@ internal sealed partial class GameDataSyncStateTracker(
         }
     }
 
-    private async Task<Dictionary<string, TableSyncState>?> FetchCurrentStateAsync(CancellationToken ct = default)
+    internal async Task<Dictionary<string, TableSyncState>?> FetchCurrentStateAsync(CancellationToken ct = default)
     {
         if (dataSource is null) return null;
         string sql = $"""

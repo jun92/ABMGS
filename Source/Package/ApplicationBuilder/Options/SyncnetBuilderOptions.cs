@@ -46,7 +46,8 @@ public class SyncnetBuilderOptions
     //Game Data 
     internal Action<IServiceCollection, IConfiguration>? GameDataRegistrar { get; private set; }
 
-    public void UseGameData<TContext>() where TContext : GameDataContext, new()
+    public void UseGameData<TContext>(Action<GameDataHotReloadOptions>? configureHotReload = null) 
+        where TContext : GameDataContext, new()
     {
         GameDataRegistrar = (services, configuration) =>
         {
@@ -55,7 +56,7 @@ public class SyncnetBuilderOptions
             NpgsqlDataSource dataSource = new NpgsqlDataSourceBuilder(connectionString)
                 .EnableDynamicJson().Build();
             services.AddSingleton(dataSource);
-            services.AddGameData<TContext>(opt => opt.UseNpgsql(dataSource));
+            services.AddGameData<TContext>(opt => opt.UseNpgsql(dataSource), configureHotReload);
         };
     }
 }
