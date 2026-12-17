@@ -3,13 +3,20 @@ using System.Collections.Frozen;
 
 namespace SyncnetPlatform.GameData;
 internal sealed class GameDataStore<TKey, TEntity>(
-    IGameDataLoader<TEntity> gameDataLoader) 
+    IGameDataLoader<TEntity> gameDataLoader,
+    string tableName, 
+    string?  schemaName = null,
+    string?  expectedSchemaFingerprint = null) 
     : IGameDataStore<TKey, TEntity>, IGameDataLoadable 
     where TKey: notnull 
     where TEntity: class, IGameData<TKey> 
 {
     private volatile FrozenDictionary<TKey, TEntity> _cache = FrozenDictionary<TKey, TEntity>.Empty;
     public string Name => typeof(TEntity).Name;
+    public string TableName => tableName;
+    public string? SchemaName => schemaName;
+    public string? ExpectedSchemaFingerprint => expectedSchemaFingerprint;
+    
     public async Task LoadAsync(CancellationToken cancellationToken = default)
     {
         IEnumerable<TEntity> items = await gameDataLoader.FetchAllAsync(cancellationToken);
