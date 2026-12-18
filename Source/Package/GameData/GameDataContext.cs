@@ -42,7 +42,8 @@ public abstract class GameDataContext
         
             Type storeType = typeof(GameDataStore<,>).MakeGenericType(genericArgs);
             
-            IGameDataLoadable store = (IGameDataLoadable)Activator.CreateInstance(storeType, loader)!;
+            IGameDataLoadable store = (IGameDataLoadable)Activator.CreateInstance(
+                storeType, loader, tableName, tableAttr.Schema, expectedSchemaFingerprint)!;
             prop.SetValue(this, store);
             _gameDataLoadables.Add(store);
             _loadablesByTableName[tableName] = store;

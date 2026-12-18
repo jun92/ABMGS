@@ -162,7 +162,7 @@ internal partial class PostgresGameDataHotReloadService(
             if (applyJitter && options.MaxReloadJitterMs > 0)
             {
                 int jitterMs = Random.Shared.Next(0, options.MaxReloadJitterMs);
-                await Task.Delay(options.MaxReloadJitterMs * jitterMs, ct);
+                await Task.Delay(jitterMs, ct);
             }
 
             foreach (var (store, targetState) in toReload)
