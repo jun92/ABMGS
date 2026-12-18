@@ -12,7 +12,7 @@ internal partial class PostgresGameDataHotReloadService(
     ILogger<PostgresGameDataHotReloadService> logger, 
     NpgsqlDataSource? dataSource = null) : BackgroundService
 {
-    private readonly SemaphoreSlim _semaphore = new(1, 1);
+    private readonly SemaphoreSlim _reloadLock = new(1, 1);
 
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
@@ -48,6 +48,7 @@ internal partial class PostgresGameDataHotReloadService(
             {
                 await using NpgsqlConnection listenConnection = await dataSource!.OpenConnectionAsync(stoppingToken);
                 bool notificationReceived = false;
+                string? lastPayload = null;
 
                 listenConnection.Notification += (_, args) =>
                 {
