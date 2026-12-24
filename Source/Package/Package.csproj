@@ -11,7 +11,7 @@
     <PackageReference Include="Asp.Versioning.Mvc" Version="10.2.1" />
     <PackageReference Include="EFCore.NamingConventions" Version="11.0.0" />
     <PackageReference Include="Google.Apis.Auth" Version="1.80.0" />
-    <PackageReference Include="jun92.flatbuffers" Version="26.12.11" />
+    <PackageReference Include="Syncnet.FlatBuffers" Version="26.12.11" />
     <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="11.0.1" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Abstractions" Version="11.0.1" />
     <PackageReference Include="Microsoft.Extensions.Http.Resilience" Version="11.1.0" />
