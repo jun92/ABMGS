@@ -1,7 +1,14 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Npgsql;
 using SyncnetPlatform.Actors;
 using SyncnetPlatform.Databases;
 using SyncnetPlatform.Extensions.Options;
+using SyncnetPlatform.GameData;
 using SyncnetPlatform.Interfaces.Actors;
+using SyncnetPlatform.Utils;
 using System;
 
 namespace SyncnetPlatform.ApplicationBuilder.Options;
@@ -36,5 +43,37 @@ public class SyncnetBuilderOptions
         PlayRoomCustomStateType = typeof(TPlayRoomCustomStateType);
         PlayRoomCustomEventHandlerType = typeof(TPlayRoomCustomEventHandlerType);
     }
+    
+    //Game Data 
+    internal Action<IServiceCollection, IConfiguration>? GameDataRegistrar { get; private set; }
 
+    public void UseGameData<TContext>(Action<GameDataOptions>? configure = null) 
+        where TContext : GameDataContext, new()
+    {
+        GameDataRegistrar = (services, configuration) =>
+        {
+            string connectionString = configuration.GetConnectionString(Constants.Database.PostgresConnectionName)
+                ?? throw new InvalidOperationException(
+                    $"Connection string '{Constants.Database.PostgresConnectionName}' is not set.");
+
+            NpgsqlConnectionStringBuilder csBuilder = new(connectionString);
+            if (csBuilder.KeepAlive == 0)
+            {
+                csBuilder.KeepAlive = 30;
+            }
+
+            services.TryAddSingleton<NpgsqlDataSource>(_ =>
+                new NpgsqlDataSourceBuilder(csBuilder.ConnectionString)
+                    .EnableDynamicJson()
+                    .Build());
+
+            services.AddGameData<TContext>(
+                (sp, opt) => opt.UseNpgsql(sp.GetRequiredService<NpgsqlDataSource>()),
+                gameDataOptions =>
+                {
+                    configuration.GetSection("GameData").Bind(gameDataOptions);
+                    configure?.Invoke(gameDataOptions);
+                });
+        };
+    }
 }

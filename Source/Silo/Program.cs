@@ -4,6 +4,8 @@ using SyncnetPlatform.Actors;
 using SyncnetPlatform.ApplicationBuilder;
 using SyncnetPlatform.Extensions.Options;
 using Silo.TttGame.Models;
+using SyncnetPlatform.GameData;
+using SyncnetPlatform.GameData.Entities;
 
 var builder = SyncnetApplicationBuilder.CreateActorBuilder(args);
 builder.ConfigureActor(option =>
@@ -11,8 +13,12 @@ builder.ConfigureActor(option =>
     // TttGamePlayerDataExtendCreater : Player extend data creation on the database
     // TttGamePlayerExtendData: Extended player data for user's needs.
     // TttGamePlayerBehavior: Player logic for user game.
+    
     option.UsePlayerDataExtend<TttGamePlayerDataExtendDefinition, TttGamePlayerExtendData, TttGamePlayerBehavior>();
     option.UsePlayRoom<TttGamePlayRoomState, TttGamePlayRoomCustomBehavior>();
+    
+    // GameData Registration.
+    option.UseGameData<AppGameDataContext>();
     
     option.AutoMigrateDatabase = true;
     if(builder.Configuration.GetSection("ConnectionStrings:telemetry").Exists())

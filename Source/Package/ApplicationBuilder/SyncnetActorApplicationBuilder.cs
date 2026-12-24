@@ -4,6 +4,7 @@ using SyncnetPlatform.Actors;
 using SyncnetPlatform.ApplicationBuilder.Options;
 using SyncnetPlatform.Databases;
 using SyncnetPlatform.Extensions;
+using SyncnetPlatform.GameData;
 using SyncnetPlatform.Interfaces.Actors;
 using System;
 using System.Reflection;
@@ -28,6 +29,10 @@ public class SyncnetActorApplicationBuilder(string[] args)
         {
             entryAssembly = Assembly.GetCallingAssembly();
         }
+        
+        // Game Data registion initiate first.
+        _options.GameDataRegistrar?.Invoke(Builder.Services, Builder.Configuration);
+        
         Builder.AddSyncnetPlatformSilo(_options.LoggerConfigure, _options.TelemetryConfigure, entryAssembly.GetName().Name);
 
         // Player data extend feature enabled.
