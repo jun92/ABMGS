@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Npgsql;
 using SyncnetPlatform.Actors;
 using SyncnetPlatform.Databases;
@@ -46,17 +47,33 @@ public class SyncnetBuilderOptions
     //Game Data 
     internal Action<IServiceCollection, IConfiguration>? GameDataRegistrar { get; private set; }
 
-    public void UseGameData<TContext>(Action<GameDataHotReloadOptions>? configureHotReload = null) 
+    public void UseGameData<TContext>(Action<GameDataOptions>? configure = null) 
         where TContext : GameDataContext, new()
     {
         GameDataRegistrar = (services, configuration) =>
         {
             string connectionString = configuration.GetConnectionString(Constants.Database.PostgresConnectionName)
-                ?? throw new InvalidOperationException($"connection string {nameof(Constants.Database.PostgresConnectionName)} not set)");
-            NpgsqlDataSource dataSource = new NpgsqlDataSourceBuilder(connectionString)
-                .EnableDynamicJson().Build();
-            services.AddSingleton(dataSource);
-            services.AddGameData<TContext>(opt => opt.UseNpgsql(dataSource), configureHotReload);
+                ?? throw new InvalidOperationException(
+                    $"Connection string '{Constants.Database.PostgresConnectionName}' is not set.");
+
+            NpgsqlConnectionStringBuilder csBuilder = new(connectionString);
+            if (csBuilder.KeepAlive == 0)
+            {
+                csBuilder.KeepAlive = 30;
+            }
+
+            services.TryAddSingleton<NpgsqlDataSource>(_ =>
+                new NpgsqlDataSourceBuilder(csBuilder.ConnectionString)
+                    .EnableDynamicJson()
+                    .Build());
+
+            services.AddGameData<TContext>(
+                (sp, opt) => opt.UseNpgsql(sp.GetRequiredService<NpgsqlDataSource>()),
+                gameDataOptions =>
+                {
+                    configuration.GetSection("GameData").Bind(gameDataOptions);
+                    configure?.Invoke(gameDataOptions);
+                });
         };
     }
 }

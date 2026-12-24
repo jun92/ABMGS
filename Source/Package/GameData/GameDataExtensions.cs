@@ -8,11 +8,21 @@ public static class GameDataExtensions
     public static IServiceCollection AddGameData<TContext>(
         this IServiceCollection services, 
         Action<DbContextOptionsBuilder> configureDbContext,
-        Action<GameDataHotReloadOptions>? configureHotReload = null) where TContext : GameDataContext, new()
+        Action<GameDataOptions>? configureOptions = null) where TContext : GameDataContext, new()
     {
-        GameDataHotReloadOptions hotReloadOptions = new();
-        configureHotReload?.Invoke(hotReloadOptions);
-        services.AddSingleton(hotReloadOptions);
+        return services.AddGameData<TContext>((_, opt) => configureDbContext(opt), configureOptions);
+    }
+
+    public static IServiceCollection AddGameData<TContext>(
+        this IServiceCollection services,
+        Action<IServiceProvider, DbContextOptionsBuilder> configureDbContext,
+        Action<GameDataOptions>? configureOptions = null) where TContext : GameDataContext, new()
+    {
+        GameDataOptions options = new();
+        configureOptions?.Invoke(options);
+        options.Validate();
+
+        services.AddSingleton(options);
         services.AddSingleton<GameDataSyncStateTracker>();
         services.AddPooledDbContextFactory<GameDataDbContext<TContext>>(configureDbContext);
         services.AddSingleton<TContext>(sp =>
@@ -23,8 +33,16 @@ public static class GameDataExtensions
         });
 
         services.AddSingleton<GameDataContext>(sp => sp.GetRequiredService<TContext>());
-        services.AddHostedService<GameDataDbContextInitializer>();
-        services.AddHostedService<PostgresGameDataHotReloadService>();
+
+        if (options.LoadOnStartup)
+        {
+            services.AddHostedService<GameDataDbContextInitializer>();
+        }
+
+        if (options.HotReload.Enabled)
+        {
+            services.AddHostedService<PostgresGameDataHotReloadService>();
+        }
     
         return services;
     }

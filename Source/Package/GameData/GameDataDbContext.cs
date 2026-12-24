@@ -32,10 +32,8 @@ internal sealed class GameDataDbContext<TContext>(
             
             // EF Core에 엔티티 등록 및 [GameDataTable("rpg_items", "game_data")] 테이블 매핑
             EntityTypeBuilder entityBuilder = modelBuilder.Entity(entityType);
-            if (!string.IsNullOrWhiteSpace(attr.TableName))
-            {
-                entityBuilder.ToTable(attr.TableName, attr.Schema);
-            }
+            string tableName = attr.ResolveTableName(entityType);
+            entityBuilder.ToTable(tableName, attr.Schema);
         }
     }
 }

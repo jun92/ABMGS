@@ -1,2 +1,4 @@
-/.nuget
-/Library
+**/.nuget/
+**/.local/
+Library/
+Source/Library/

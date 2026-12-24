@@ -67,10 +67,10 @@ public sealed partial record RpgItemsData : IGameData<long>
     public RpgItemsDataStats? Stats { get; init; }
 
     [Column("tags", TypeName="jsonb")]
-    public List<string> Tags { get; init; } = null!;
+    public IReadOnlyList<string> Tags { get; init; } = null!;
 
     [Column("drop_sources", TypeName="jsonb")]
-    public List<RpgItemsDataDropSources>? DropSources { get; init; }
+    public IReadOnlyList<RpgItemsDataDropSources>? DropSources { get; init; }
 
     [Column("deprecated_note")]
     public string? DeprecatedNote { get; init; }

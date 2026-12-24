@@ -9,17 +9,29 @@ public abstract class GameDataContext
     private readonly List<IGameDataLoadable> _gameDataLoadables = [];
     private readonly Dictionary<string, IGameDataLoadable>
         _loadablesByTableName = new(StringComparer.OrdinalIgnoreCase);
+    private GameDataSyncStateTracker? _syncStateTracker;
+    private GameDataOptions? _options;
+
     internal IReadOnlyList<IGameDataLoadable> GameDataLoadables => _gameDataLoadables;
     internal IReadOnlyDictionary<string, IGameDataLoadable> LoadablesByTableName => _loadablesByTableName;
 
     internal void Initialize<TDbContext>(IServiceProvider serviceProvider) where TDbContext : DbContext
     {
+        _syncStateTracker = serviceProvider.GetService<GameDataSyncStateTracker>();
+        _options = serviceProvider.GetService<GameDataOptions>();
+
         PropertyInfo[] props = GetType().GetProperties(BindingFlags.Public | BindingFlags.Instance);
 
         foreach (PropertyInfo prop in props)
         {
             Type propType = prop.PropertyType;
             if (!propType.IsGenericType || propType.GetGenericTypeDefinition() != typeof(IGameDataStore<,>)) continue;
+            if (!prop.CanWrite)
+            {
+                throw new InvalidOperationException(
+                    $"GameData store property '{GetType().Name}.{prop.Name}' must have a setter.");
+            }
+
             Type[] genericArgs = propType.GetGenericArguments(); // [TKey, TEntity]
             Type entityType = genericArgs[1];
             
@@ -34,46 +46,97 @@ public abstract class GameDataContext
                 loader = ActivatorUtilities.CreateInstance(serviceProvider, efLoaderType);
             }
             
-            string tableName = string.IsNullOrWhiteSpace(tableAttr.TableName) 
-                ? entityType.Name 
-                : tableAttr.TableName;
+            string tableName = tableAttr.ResolveTableName(entityType);
             string? expectedSchemaFingerprint = entityType.GetField("SchemaFingerprint",
-                BindingFlags.Public | BindingFlags.Static)?.GetRawConstantValue() as string;
+                BindingFlags.Public | BindingFlags.Static)?.GetValue(null) as string;
         
             Type storeType = typeof(GameDataStore<,>).MakeGenericType(genericArgs);
-            
+            // 게임 데이타 record들이 모든 인스턴스화가됨.
             IGameDataLoadable store = (IGameDataLoadable)Activator.CreateInstance(
                 storeType, loader, tableName, tableAttr.Schema, expectedSchemaFingerprint)!;
+            if (!_loadablesByTableName.TryAdd(tableName, store))
+            {
+                throw new InvalidOperationException(
+                    $"Duplicate GameData table name '{tableName}' registered in {GetType().Name}.");
+            }
+
             prop.SetValue(this, store);
             _gameDataLoadables.Add(store);
-            _loadablesByTableName[tableName] = store;
         }
     }
 
-    public Task ReloadAllAsync(CancellationToken cancellationToken = default)
+    public async Task ReloadAllAsync(CancellationToken cancellationToken = default)
     {
-        return Task.WhenAll(_gameDataLoadables.Select(x => x.LoadAsync(cancellationToken)));
+        Dictionary<string, TableSyncState>? dbStates = _syncStateTracker is not null
+            ? await _syncStateTracker.FetchCurrentStateAsync(cancellationToken)
+            : null;
+
+        ParallelOptions parallelOptions = new()
+        {
+            MaxDegreeOfParallelism = _options?.MaxLoadConcurrency ?? 8,
+            CancellationToken = cancellationToken
+        };
+
+        await Parallel.ForEachAsync(_gameDataLoadables, parallelOptions, async (store, ct) =>
+        {
+            await store.LoadAsync(ct);
+            if (dbStates is not null && dbStates.TryGetValue(store.TableName, out TableSyncState? state))
+            {
+                _syncStateTracker?.SetLoadedState(store.TableName, state);
+            }
+        });
     }
 
-    public Task ReloadTableAsync(string tableName, CancellationToken cancellationToken = default)
+    public async Task ReloadTableAsync(string tableName, CancellationToken cancellationToken = default)
     {
         if (!_loadablesByTableName.TryGetValue(tableName, out IGameDataLoadable? store))
         {
             throw new KeyNotFoundException($"Game data table '{tableName}' is not registered in {GetType().Name}.");
         }
-        return store.LoadAsync(cancellationToken);
+
+        Dictionary<string, TableSyncState>? dbStates = _syncStateTracker is not null
+            ? await _syncStateTracker.FetchCurrentStateAsync(cancellationToken)
+            : null;
+
+        await store.LoadAsync(cancellationToken);
+
+        if (dbStates is not null && dbStates.TryGetValue(store.TableName, out TableSyncState? state))
+        {
+            _syncStateTracker?.SetLoadedState(store.TableName, state);
+        }
     }
 
-    public Task ReloadTablesAsync(IEnumerable<string> tableNames, CancellationToken cancellationToken = default)
+    public async Task ReloadTablesAsync(IEnumerable<string> tableNames, CancellationToken cancellationToken = default)
     {
-        List<Task> tasks = [];
+        List<IGameDataLoadable> stores = [];
         foreach (string tableName in tableNames.Distinct(StringComparer.OrdinalIgnoreCase))
         {
-            if (_loadablesByTableName.TryGetValue(tableName, out IGameDataLoadable? store))
+            if (!_loadablesByTableName.TryGetValue(tableName, out IGameDataLoadable? store))
             {
-                tasks.Add(store.LoadAsync(cancellationToken));
+                throw new KeyNotFoundException($"Game data table '{tableName}' is not registered in {GetType().Name}.");
             }
+            stores.Add(store);
         }
-        return Task.WhenAll(tasks);
+
+        if (stores.Count == 0) return;
+
+        Dictionary<string, TableSyncState>? dbStates = _syncStateTracker is not null
+            ? await _syncStateTracker.FetchCurrentStateAsync(cancellationToken)
+            : null;
+
+        ParallelOptions parallelOptions = new()
+        {
+            MaxDegreeOfParallelism = _options?.MaxLoadConcurrency ?? 8,
+            CancellationToken = cancellationToken
+        };
+
+        await Parallel.ForEachAsync(stores, parallelOptions, async (store, ct) =>
+        {
+            await store.LoadAsync(ct);
+            if (dbStates is not null && dbStates.TryGetValue(store.TableName, out TableSyncState? state))
+            {
+                _syncStateTracker?.SetLoadedState(store.TableName, state);
+            }
+        });
     }
 }

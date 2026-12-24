@@ -53,7 +53,7 @@ public sealed partial record LevelExpDataLevelUpRewards
     public long SkillPoints { get; init; }
 
     [JsonPropertyName("items")]
-    public List<LevelExpDataLevelUpRewardsItems> Items { get; init; } = null!;
+    public IReadOnlyList<LevelExpDataLevelUpRewardsItems> Items { get; init; } = null!;
 
 }
 

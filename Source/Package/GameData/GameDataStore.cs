@@ -24,7 +24,9 @@ internal sealed class GameDataStore<TKey, TEntity>(
     }
 
     public TEntity Get(TKey id) 
-        => _cache.TryGetValue(id, out TEntity? entity) ? entity : throw new KeyNotFoundException();
+        => _cache.TryGetValue(id, out TEntity? entity)
+            ? entity
+            : throw new KeyNotFoundException($"GameData '{Name}' with Id '{id}' was not found.");
     public bool TryGet(TKey id, out TEntity entity) 
         => _cache.TryGetValue(id, out entity!);
     public IReadOnlyCollection<TEntity> GetAll() 

@@ -8,16 +8,17 @@ namespace SyncnetPlatform.GameData;
 internal partial class PostgresGameDataHotReloadService(
     GameDataContext context,
     GameDataSyncStateTracker tracker,
-    GameDataHotReloadOptions options,
+    GameDataOptions gameDataOptions,
     ILogger<PostgresGameDataHotReloadService> logger, 
     NpgsqlDataSource? dataSource = null) : BackgroundService
 {
     private readonly SemaphoreSlim _reloadLock = new(1, 1);
+    private GameDataOptions.HotReloadOptions HotReloadOptions => gameDataOptions.HotReload;
 
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        if (!options.Enabled)
+        if (!HotReloadOptions.Enabled)
         {
             LogHotReloadDisabled();
             return;
@@ -29,7 +30,7 @@ internal partial class PostgresGameDataHotReloadService(
             return;
         }
 
-        if (!options.EnableListenNotify || string.IsNullOrWhiteSpace(options.NotifyChannel))
+        if (!HotReloadOptions.EnableListenNotify || string.IsNullOrWhiteSpace(HotReloadOptions.NotifyChannel))
         {
             await RunPollingOnlyLoopAsync(stoppingToken);
             return;
@@ -40,19 +41,17 @@ internal partial class PostgresGameDataHotReloadService(
 
     private async Task RunListenWithFallbackLoopAsync(CancellationToken stoppingToken)
     {
-        string channel = GameDataSyncStateTracker.SanitizeIdentifier(options.NotifyChannel);
+        string channel = GameDataSyncStateTracker.SanitizeIdentifier(HotReloadOptions.NotifyChannel);
 
         while (!stoppingToken.IsCancellationRequested)
         {
             try
             {
                 await using NpgsqlConnection listenConnection = await dataSource!.OpenConnectionAsync(stoppingToken);
-                bool notificationReceived = false;
                 string? lastPayload = null;
 
                 listenConnection.Notification += (_, args) =>
                 {
-                    notificationReceived = true;
                     lastPayload = args.Payload;
                 };
 
@@ -61,23 +60,29 @@ internal partial class PostgresGameDataHotReloadService(
                     await listenCmd.ExecuteNonQueryAsync(stoppingToken);
                 }
 
-                LogListeningStarted(channel, options.FallbackPollingInterval);
+                LogListeningStarted(channel, HotReloadOptions.FallbackPollingInterval);
 
                 // Catch up on anything committed during startup or reconnect window
                 await CheckAndReloadAsync(applyJitter: false, stoppingToken);
 
                 while (!stoppingToken.IsCancellationRequested)
                 {
-                    notificationReceived = false;
-                    await listenConnection.WaitAsync(options.FallbackPollingInterval, stoppingToken);
+                    lastPayload = null;
+                    bool notified = await listenConnection.WaitAsync(HotReloadOptions.FallbackPollingInterval, stoppingToken);
 
-                    if (notificationReceived)
+                    if (notified)
                     {
                         LogNotificationReceived(channel, lastPayload ?? string.Empty);
                         await CheckAndReloadAsync(applyJitter: true, stoppingToken);
                     }
                     else
                     {
+                        // Verify the LISTEN connection is still alive (detects half-open TCP drops)
+                        await using (NpgsqlCommand pingCmd = new("SELECT 1;", listenConnection))
+                        {
+                            await pingCmd.ExecuteScalarAsync(stoppingToken);
+                        }
+
                         await CheckAndReloadAsync(applyJitter: false, stoppingToken);
                     }
                 }
@@ -88,10 +93,10 @@ internal partial class PostgresGameDataHotReloadService(
             }
             catch (Exception ex)
             {
-                LogListenConnectionError(ex, options.ReconnectDelay);
+                LogListenConnectionError(ex, HotReloadOptions.ReconnectDelay);
                 try
                 {
-                    await Task.Delay(options.ReconnectDelay, stoppingToken);
+                    await Task.Delay(HotReloadOptions.ReconnectDelay, stoppingToken);
                 }
                 catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
                 {
@@ -103,25 +108,49 @@ internal partial class PostgresGameDataHotReloadService(
 
     private async Task RunPollingOnlyLoopAsync(CancellationToken stoppingToken)
     {
-        LogPollingModeStarted(options.FallbackPollingInterval);
-        using PeriodicTimer timer = new(options.FallbackPollingInterval);
-        while (await timer.WaitForNextTickAsync(stoppingToken))
+        LogPollingModeStarted(HotReloadOptions.FallbackPollingInterval);
+        try
         {
-            try
-            {
-                await CheckAndReloadAsync(applyJitter: false, stoppingToken);
-
-            }
-            catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
-            {
-                break;
-            }
-            catch (Exception ex)
-            {
-                LogPollingError(ex);
-            }
+            await CheckAndReloadAsync(applyJitter: false, stoppingToken);
+        }
+        catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+        {
+            return;
+        }
+        catch (Exception ex)
+        {
+            LogPollingError(ex);
         }
 
+        using PeriodicTimer timer = new(HotReloadOptions.FallbackPollingInterval);
+        try
+        {
+            while (await timer.WaitForNextTickAsync(stoppingToken))
+            {
+                try
+                {
+                    await CheckAndReloadAsync(applyJitter: false, stoppingToken);
+                }
+                catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+                {
+                    break;
+                }
+                catch (Exception ex)
+                {
+                    LogPollingError(ex);
+                }
+            }
+        }
+        catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+        {
+            // Graceful shutdown
+        }
+    }
+
+    public override void Dispose()
+    {
+        _reloadLock.Dispose();
+        base.Dispose();
     }
     private async Task CheckAndReloadAsync(bool applyJitter, CancellationToken ct)
     {
@@ -146,7 +175,7 @@ internal partial class PostgresGameDataHotReloadService(
                     continue;
                 }
 
-                if (options.StrictSchemaFingerprintCheck &&
+                if (HotReloadOptions.StrictSchemaFingerprintCheck &&
                     !string.IsNullOrWhiteSpace(store.ExpectedSchemaFingerprint) &&
                     !string.Equals(store.ExpectedSchemaFingerprint, dbState.SchemaFingerprint,
                         StringComparison.Ordinal))
@@ -159,9 +188,9 @@ internal partial class PostgresGameDataHotReloadService(
             }
 
             if (toReload.Count == 0) return;
-            if (applyJitter && options.MaxReloadJitterMs > 0)
+            if (applyJitter && HotReloadOptions.MaxReloadJitterMs > 0)
             {
-                int jitterMs = Random.Shared.Next(0, options.MaxReloadJitterMs);
+                int jitterMs = Random.Shared.Next(0, HotReloadOptions.MaxReloadJitterMs);
                 await Task.Delay(jitterMs, ct);
             }
 
