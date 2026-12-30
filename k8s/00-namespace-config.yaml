@@ -31,6 +31,6 @@ data:
   SyncnetAuthenticationOptions__AccessTokenExpiresInMins: "60"
 
   # OpenTelemetry Collector 사용 시 주석 해제
-  # ConnectionStrings__telemetry__logging__Endpoint: "http://otel-collector:4317"
-  # ConnectionStrings__telemetry__metric__Endpoint: "http://otel-collector:4317"
-  # ConnectionStrings__telemetry__trace__Endpoint: "http://otel-collector:4317"
+  ConnectionStrings__telemetry__logging__Endpoint: "http://otel.syncnet.dev:4317"
+  ConnectionStrings__telemetry__metric__Endpoint: "http://otel.syncnet.dev:4317"
+  ConnectionStrings__telemetry__trace__Endpoint: "http://otel.syncnet.dev:4317"
